@@ -12,7 +12,8 @@ back in an animated simulator. The full specification is
 | M0 Skeleton: Tauri window, Python sidecar, `engine.ping` in the UI | done (screenshot: `docs/img/m0-engine-ping.png`) |
 | M1 `jeroo-core`: `.jev`/`.jsc` parse and write, interpreter, trace, CLI | done |
 | M2 Python reference simulator + differential suite | done: 0 mismatches over 10,000 random cases (x2 runs) |
-| M3 to M11 | not started |
+| M3 UI shell + simulator view | done: canvas island, editor with live errors, playback and scrubbing, crash effects, reduced motion; 60 fps measured |
+| M4 to M11 | not started |
 
 ## Layout
 
@@ -45,6 +46,17 @@ cd ui && npm install && cd ..
 cargo install tauri-cli --version "^2" --locked
 cargo tauri dev            # from src-tauri/
 ```
+
+```sh
+# UI in a plain browser (calls the real Rust simulator through `jeroo api`)
+cargo build --release -p jeroo-cli
+cd ui && npm run dev                       # http://localhost:5173
+npm run build && npx vite preview &        # then: node tests/ui_smoke.cjs
+```
+
+Keys: Ctrl+Enter runs; outside the editor, Space plays or pauses, Left/Right
+step, Home/End jump, `[` and `]` change speed. The Motion menu (system, full,
+reduced, off) follows the Windows "animation effects" setting until changed.
 
 In development the app runs the engine with `python -m jeroo_engine` from
 `engine/`. Set `JEROO_ENGINE_CMD` to override, or place a built

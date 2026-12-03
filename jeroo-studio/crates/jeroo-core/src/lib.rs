@@ -2,6 +2,7 @@
 //! and a step-limited interpreter that emits an animation trace.
 //! Pure Rust; no UI and no Tauri.
 
+pub mod api;
 pub mod ast;
 pub mod error;
 pub mod interp;

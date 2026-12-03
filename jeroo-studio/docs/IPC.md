@@ -42,3 +42,20 @@ Result schema:
 `plan.solve`, `verify.run`, `llm.assist`, `job.cancel`, and the `progress`
 notification, as specified in PLAN.md §6. Each gets a full JSON Schema here
 when its milestone lands.
+
+# UI commands (UI <-> Rust)
+
+The UI calls these through `ui/src/lib/api.ts`. In the desktop app they are
+Tauri commands; in a plain browser the dev server pipes the same JSON to
+`jeroo api <cmd>`. Both run `jeroo_core::api`, so replies are identical.
+
+| Command | Args | Reply |
+|---|---|---|
+| `parse_jsc` | `{source}` | `{ok, error: {span:{line,col}, message} \| null, native, methods:[{name,line,lines}], main_lines, comment_lines, odd_indent_lines, uses_while, uses_if}` |
+| `parse_map` | `{map}` | `{ok, error, rows: [24 strings of . N W F]}` |
+| `run_sim` | `{source, map}` | the `RunResult` JSON plus `trace_note`; a compile or map error is a rejected call (`"line N: message"`) |
+| `core_info` | `{}` | `{version}` |
+
+`run_sim` sends at most 200,000 trace steps. Past that, `line` events are
+dropped first, then the trace is cut; `trace_note` says which, and the final
+island and Jeroos stay exact.

@@ -6,6 +6,8 @@
 //!   jeroo map   <map.jev>              validate a map and print it
 //!   jeroo batch                        JSONL cases on stdin, JSONL results on stdout
 //!                                      (used by tools/diff_sims.py)
+//!   jeroo api <cmd>                    JSON args on stdin, JSON reply on stdout
+//!                                      (the UI's browser dev server uses this)
 
 use jeroo_core::interp::{run, Outcome, RunOptions};
 use jeroo_core::{jev, jsc};
@@ -16,7 +18,8 @@ const USAGE: &str = "usage:
   jeroo check <code.jsc>
   jeroo fmt   <code.jsc> [-o <out.jsc>]
   jeroo map   <map.jev>
-  jeroo batch [--max-lines N] [--trace]   JSONL cases on stdin -> JSONL results";
+  jeroo batch [--max-lines N] [--trace]   JSONL cases on stdin -> JSONL results
+  jeroo api   <parse_jsc|parse_map|run_sim|core_info>   JSON args on stdin";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -174,6 +177,28 @@ fn real_main(args: &[String]) -> Result<ExitCode, String> {
             }
             out.flush().map_err(|e| e.to_string())?;
             Ok(ExitCode::SUCCESS)
+        }
+        ("api", [name]) => {
+            use std::io::Read;
+            let mut input = String::new();
+            std::io::stdin()
+                .read_to_string(&mut input)
+                .map_err(|e| format!("stdin: {e}"))?;
+            let args: serde_json::Value = if input.trim().is_empty() {
+                serde_json::json!({})
+            } else {
+                serde_json::from_str(&input).map_err(|e| format!("bad args JSON: {e}"))?
+            };
+            match jeroo_core::api::call(name, &args) {
+                Ok(v) => {
+                    println!("{v}");
+                    Ok(ExitCode::SUCCESS)
+                }
+                Err(e) => {
+                    println!("{}", serde_json::json!({ "api_error": e }));
+                    Ok(ExitCode::from(1))
+                }
+            }
         }
         ("map", [map]) => {
             let island = jev::parse(&read(map)?).map_err(|e| format!("{map}: {e}"))?;

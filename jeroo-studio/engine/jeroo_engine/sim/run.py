@@ -273,7 +273,9 @@ def _run_here(prog: Program, island: Island, opts: RunOptions) -> dict:
     }
 
 
-_STACK_BYTES = 512 * 1024 * 1024
+# Windows rejects thread stacks of 256 MB or more; 500 nested calls need
+# about 1 MB on CPython 3.11+, so 128 MB leaves a wide margin.
+_STACK_BYTES = 128 * 1024 * 1024
 _RECURSION_LIMIT = 200_000
 
 

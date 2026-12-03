@@ -11,3 +11,4 @@ src-tauri/binaries/*
 !src-tauri/binaries/.gitkeep
 src-tauri/gen/
 *.tsbuildinfo
+diff_sims_failures.jsonl

@@ -4,6 +4,8 @@
 //!   jeroo check <code.jsc>             parse and report errors
 //!   jeroo fmt   <code.jsc> [-o out]    rewrite in native, comment-free layout
 //!   jeroo map   <map.jev>              validate a map and print it
+//!   jeroo batch                        JSONL cases on stdin, JSONL results on stdout
+//!                                      (used by tools/diff_sims.py)
 
 use jeroo_core::interp::{run, Outcome, RunOptions};
 use jeroo_core::{jev, jsc};
@@ -13,7 +15,8 @@ const USAGE: &str = "usage:
   jeroo run   <code.jsc> <map.jev> [--json] [--trace] [--max-lines N]
   jeroo check <code.jsc>
   jeroo fmt   <code.jsc> [-o <out.jsc>]
-  jeroo map   <map.jev>";
+  jeroo map   <map.jev>
+  jeroo batch [--max-lines N] [--trace]   JSONL cases on stdin -> JSONL results";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -146,11 +149,49 @@ fn real_main(args: &[String]) -> Result<ExitCode, String> {
             }
             Ok(ExitCode::SUCCESS)
         }
+        ("batch", []) => {
+            use std::io::{BufRead, Write};
+            let mut opts = RunOptions {
+                trace,
+                ..Default::default()
+            };
+            if let Some(n) = max_lines {
+                opts.max_lines = n;
+            }
+            let stdin = std::io::stdin();
+            let mut out = std::io::BufWriter::new(std::io::stdout().lock());
+            for line in stdin.lock().lines() {
+                let line = line.map_err(|e| format!("stdin: {e}"))?;
+                if line.trim().is_empty() {
+                    continue;
+                }
+                let case: serde_json::Value =
+                    serde_json::from_str(&line).map_err(|e| format!("bad case JSON: {e}"))?;
+                let code = case["code"].as_str().unwrap_or_default();
+                let map = case["map"].as_str().unwrap_or_default();
+                let reply = batch_case(code, map, opts);
+                writeln!(out, "{reply}").map_err(|e| e.to_string())?;
+            }
+            out.flush().map_err(|e| e.to_string())?;
+            Ok(ExitCode::SUCCESS)
+        }
         ("map", [map]) => {
             let island = jev::parse(&read(map)?).map_err(|e| format!("{map}: {e}"))?;
             print!("{}", jev::write(&island));
             Ok(ExitCode::SUCCESS)
         }
         _ => Err(USAGE.to_string()),
+    }
+}
+
+/// One batch case: `{"compile_error": …}`, `{"map_error": …}` or `{"result": RunResult}`.
+fn batch_case(code: &str, map: &str, opts: RunOptions) -> serde_json::Value {
+    let island = match jev::parse(map) {
+        Ok(i) => i,
+        Err(e) => return serde_json::json!({ "map_error": e.to_string() }),
+    };
+    match jsc::read(code) {
+        Err(e) => serde_json::json!({ "compile_error": e }),
+        Ok(prog) => serde_json::json!({ "result": run(&prog, &island, opts) }),
     }
 }

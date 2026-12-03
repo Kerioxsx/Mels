@@ -27,6 +27,10 @@ jobs:
       - run: cargo test -p jeroo-core -p jeroo-cli
       - run: pip install pytest && python -m pytest -q
         working-directory: jeroo-studio/engine
+      - name: differential test (Rust vs Python simulators, 10k cases)
+        run: |
+          cargo build --release -p jeroo-cli
+          python tools/diff_sims.py --cases 10000
 
   windows:
     name: desktop app (windows)
@@ -45,3 +49,7 @@ jobs:
       - run: pip install pytest && python -m pytest -q
         working-directory: jeroo-studio/engine
       - run: cargo test --workspace
+      - name: differential test (2k cases, Windows line endings and encoding)
+        run: |
+          cargo build --release -p jeroo-cli
+          python tools/diff_sims.py --cases 2000

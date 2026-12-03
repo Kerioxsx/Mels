@@ -245,10 +245,11 @@ impl<'p> Machine<'p> {
     }
 
     fn create(&mut self, var: &str, c: &Ctor, line: u32) -> Result<(), Stop> {
-        let p: Pos = (c.row as i32, c.col as i32);
-        if c.row < 0 || c.col < 0 || !in_bounds(p) {
+        let size = crate::island::SIZE as i64;
+        if c.row < 0 || c.col < 0 || c.row >= size || c.col >= size {
             return Err(Stop::Error(line, format!("Jeroo `{var}` is placed at row {}, column {}, which is off the island (rows and columns run 0 to 23)", c.row, c.col)));
         }
+        let p: Pos = (c.row as i32, c.col as i32);
         match self.island.get(p) {
             Cell::Net => {
                 return Err(Stop::Error(
@@ -395,7 +396,7 @@ impl<'p> Machine<'p> {
                 let p = self.pos(j);
                 if self.island.get(p) == Cell::Flower {
                     self.island.set(p, Cell::Clear);
-                    self.jeroos[j].flowers += 1;
+                    self.jeroos[j].flowers = self.jeroos[j].flowers.saturating_add(1);
                     self.emit(
                         line,
                         Event::Pick {
@@ -457,7 +458,7 @@ impl<'p> Machine<'p> {
                     }
                     Some(o) => {
                         self.jeroos[j].flowers -= 1;
-                        self.jeroos[o].flowers += 1;
+                        self.jeroos[o].flowers = self.jeroos[o].flowers.saturating_add(1);
                         self.emit(
                             line,
                             Event::Give {

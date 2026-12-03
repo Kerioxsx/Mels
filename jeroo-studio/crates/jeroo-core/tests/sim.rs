@@ -366,3 +366,24 @@ fn golden_trace_real_maze() {
         .replace("\r\n", "\n");
     assert_eq!(got, want);
 }
+
+#[test]
+fn huge_constructor_numbers_do_not_wrap_onto_the_island() {
+    let r = go("", "j = Jeroo(4294967296, 0)\n", &Island::new());
+    assert!(
+        matches!(r.outcome, Outcome::Error { .. }),
+        "{:?}",
+        r.outcome
+    );
+}
+
+#[test]
+fn pouch_count_saturates_instead_of_overflowing() {
+    let r = go(
+        "",
+        "j = Jeroo(0, 0, EAST, 9223372036854775807)\nj.pick()\n",
+        &island(&[(0, 0, 'F')]),
+    );
+    assert!(r.ok());
+    assert_eq!(r.jeroos[0].flowers, i64::MAX);
+}

@@ -120,8 +120,8 @@ fn real_solutions_are_already_in_native_layout() {
         let src = fixture(f);
         assert_eq!(
             jsc::normalize(&src).unwrap(),
-            src,
-            "{f} should round-trip byte for byte"
+            src.replace("\r\n", "\n"),
+            "{f} should round-trip byte for byte (LF endings; the writer always emits LF)"
         );
     }
 }

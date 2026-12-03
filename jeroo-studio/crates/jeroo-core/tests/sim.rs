@@ -361,7 +361,8 @@ fn golden_trace_real_maze() {
         std::fs::create_dir_all(format!("{dir}/golden")).unwrap();
         std::fs::write(&path, &got).unwrap();
     }
-    let want =
-        std::fs::read_to_string(&path).expect("golden file missing; run with UPDATE_GOLDEN=1");
+    let want = std::fs::read_to_string(&path)
+        .expect("golden file missing; run with UPDATE_GOLDEN=1")
+        .replace("\r\n", "\n");
     assert_eq!(got, want);
 }

@@ -11,7 +11,8 @@ back in an animated simulator. The full specification is
 |---|---|
 | M0 Skeleton: Tauri window, Python sidecar, `engine.ping` in the UI | done (screenshot: `docs/img/m0-engine-ping.png`) |
 | M1 `jeroo-core`: `.jev`/`.jsc` parse and write, interpreter, trace, CLI | done |
-| M2 to M11 | not started |
+| M2 Python reference simulator + differential suite | done: 0 mismatches over 10,000 random cases (x2 runs) |
+| M3 to M11 | not started |
 
 ## Layout
 
@@ -32,8 +33,12 @@ cargo test -p jeroo-core -p jeroo-cli
 cargo run -p jeroo-cli -- run crates/jeroo-core/tests/fixtures/Maze_Four.jsc crates/jeroo-core/tests/fixtures/MazeFour.jev
 cargo run -p jeroo-cli -- fmt some_file.jsc        # convert to native layout, drop comments
 
-# Python engine
+# Python engine (includes the reference simulator in engine/jeroo_engine/sim)
 cd engine && python -m pytest -q
+
+# Differential test: Rust and Python simulators must agree exactly
+cargo build --release -p jeroo-cli
+python tools/diff_sims.py --cases 10000          # --replay diff_sims_failures.jsonl to rerun failures
 
 # Desktop app (needs Node 20+, Python 3.12+, Rust stable; WebView2 on Windows)
 cd ui && npm install && cd ..

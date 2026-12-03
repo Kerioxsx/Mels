@@ -22,6 +22,40 @@
   --warn: #fbbf24;
   --bad: #f87171;
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 40px rgba(0, 0, 0, 0.35);
+
+  /* island tiles (each type also has its own pattern, never color alone) */
+  --tile-land: #33452f;
+  --tile-land-dot: #44593d;
+  --tile-water: #173560;
+  --tile-water-line: #3d6fb0;
+  --tile-net: #221f2b;
+  --tile-net-line: #b2a8c9;
+  --tile-grid: rgba(0, 0, 0, 0.22);
+  --tile-shadow: rgba(0, 0, 0, 0.32);
+  --flower-petal: #f9a8d4;
+  --flower-core: #fde047;
+  --jeroo-1: #fbbf24;
+  --jeroo-2: #38bdf8;
+  --jeroo-3: #c4b5fd;
+  --jeroo-4: #6ee7b7;
+  --jeroo-1-ink: #2a1a05;
+  --jeroo-2-ink: #06243a;
+  --jeroo-3-ink: #231446;
+  --jeroo-4-ink: #062a1c;
+
+  /* code */
+  --code-bg: rgba(5, 7, 16, 0.45);
+  --code-keyword: #c4b5fd;
+  --code-meta: #f0abfc;
+  --code-comment: #7c829f;
+  --code-number: #fdba74;
+  --code-type: #5eead4;
+  --code-action: #93c5fd;
+  --code-def: #fde68a;
+  --code-sensor: #86efac;
+  --code-const: #fca5a5;
+  --play-line: rgba(45, 212, 191, 0.16);
+  --play-line-edge: #2dd4bf;
 }
 
 @media (prefers-color-scheme: light) {
@@ -37,6 +71,32 @@
     --warn: #b45309;
     --bad: #dc2626;
     --shadow: 0 12px 40px rgba(20, 24, 60, 0.12);
+    --tile-land: #b9d3a0;
+    --tile-land-dot: #a5c48a;
+    --tile-water: #8cc3ee;
+    --tile-water-line: #3b82c4;
+    --tile-net: #4b4458;
+    --tile-net-line: #ece6f7;
+    --tile-grid: rgba(20, 24, 60, 0.12);
+    --tile-shadow: rgba(20, 24, 60, 0.2);
+    --flower-petal: #db2777;
+    --flower-core: #facc15;
+    --jeroo-1: #f59e0b;
+    --jeroo-2: #0ea5e9;
+    --jeroo-3: #8b5cf6;
+    --jeroo-4: #10b981;
+    --code-bg: rgba(255, 255, 255, 0.6);
+    --code-keyword: #6d28d9;
+    --code-meta: #a21caf;
+    --code-comment: #6b7280;
+    --code-number: #c2410c;
+    --code-type: #0f766e;
+    --code-action: #1d4ed8;
+    --code-def: #92400e;
+    --code-sensor: #15803d;
+    --code-const: #b91c1c;
+    --play-line: rgba(13, 148, 136, 0.14);
+    --play-line-edge: #0d9488;
   }
 }
 
@@ -46,4 +106,17 @@
     --dur-base: 0ms;
     --dur-slow: 0ms;
   }
+}
+
+/* The in-app Motion setting wins over the OS setting. */
+[data-motion="reduced"],
+[data-motion="off"] {
+  --dur-fast: 0ms;
+  --dur-base: 0ms;
+  --dur-slow: 0ms;
+}
+[data-motion="full"] {
+  --dur-fast: 120ms;
+  --dur-base: 240ms;
+  --dur-slow: 480ms;
 }

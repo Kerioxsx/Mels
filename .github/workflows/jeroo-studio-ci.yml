@@ -31,6 +31,24 @@ jobs:
         run: |
           cargo build --release -p jeroo-cli
           python tools/diff_sims.py --cases 10000
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: UI end-to-end (real simulator via vite preview)
+        working-directory: jeroo-studio/ui
+        run: |
+          npm ci
+          npm run build
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          npx vite preview &
+          for i in $(seq 30); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
+          node tests/ui_smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screenshots
+          path: jeroo-studio/ui/tests/out
+          if-no-files-found: ignore
 
   windows:
     name: desktop app (windows)

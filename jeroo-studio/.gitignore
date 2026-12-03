@@ -12,3 +12,4 @@ src-tauri/binaries/*
 src-tauri/gen/
 *.tsbuildinfo
 diff_sims_failures.jsonl
+ui/tests/out/

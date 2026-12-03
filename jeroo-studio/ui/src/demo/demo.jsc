@@ -1,0 +1,22 @@
+@PYTHON
+def pickRow(self):
+    while self.isFlower(AHEAD):
+        self.hop()
+        self.pick()
+
+def clearNet(self):
+    while not self.isNet(AHEAD):
+        self.hop()
+    self.toss()
+
+@@
+kim = Jeroo(2, 2, EAST)
+kim.pickRow()
+kim.turn(RIGHT)
+kim.clearNet()
+kim.hop()
+kim.plant()
+ana = Jeroo(10, 14, WEST, 2)
+ana.plant()
+ana.hop(2)
+ana.plant()

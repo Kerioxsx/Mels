@@ -1,9 +1,9 @@
-//! Tauri commands exposed to the UI. M0/M1 scope: engine ping, and
-//! parse/run through jeroo-core so the UI can already exercise the simulator.
+//! Tauri commands exposed to the UI. Parsing and running go through
+//! `jeroo_core::api`, the same code the `jeroo api` CLI uses, so the UI
+//! gets identical replies in the desktop app and in browser tests.
 
 use crate::sidecar::{Engine, DEFAULT_TIMEOUT};
-use jeroo_core::interp::{run, RunOptions, RunResult};
-use jeroo_core::{jev, jsc};
+use jeroo_core::api::{self, MapReply, ParseReply, SimReply};
 use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::State;
@@ -28,32 +28,17 @@ pub fn core_info() -> CoreInfo {
     }
 }
 
-#[derive(Serialize)]
-pub struct ParseReply {
-    pub ok: bool,
-    pub native: Option<String>,
-    pub error: Option<jeroo_core::CompileError>,
-}
-
 #[tauri::command]
 pub fn parse_jsc(source: String) -> ParseReply {
-    match jsc::read(&source) {
-        Ok(p) => ParseReply {
-            ok: true,
-            native: Some(jsc::write(&p)),
-            error: None,
-        },
-        Err(e) => ParseReply {
-            ok: false,
-            native: None,
-            error: Some(e),
-        },
-    }
+    api::parse_jsc(&source)
 }
 
 #[tauri::command]
-pub async fn run_sim(source: String, map: String) -> Result<RunResult, String> {
-    let prog = jsc::read(&source).map_err(|e| e.to_string())?;
-    let island = jev::parse(&map).map_err(|e| e.to_string())?;
-    Ok(run(&prog, &island, RunOptions::default()))
+pub fn parse_map(map: String) -> MapReply {
+    api::parse_map(&map)
+}
+
+#[tauri::command]
+pub async fn run_sim(source: String, map: String) -> Result<SimReply, String> {
+    api::run_sim(&source, &map)
 }

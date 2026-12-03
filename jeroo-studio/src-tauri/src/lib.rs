@@ -12,6 +12,7 @@ pub fn run() {
             commands::engine_ping,
             commands::core_info,
             commands::parse_jsc,
+            commands::parse_map,
             commands::run_sim,
         ])
         .run(tauri::generate_context!())

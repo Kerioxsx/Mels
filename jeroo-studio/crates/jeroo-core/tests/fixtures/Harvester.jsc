@@ -1,0 +1,14 @@
+@PYTHON
+def harvest(self):
+    while not (self.isFacing(WEST) and self.isWater(AHEAD) and self.isWater(LEFT) and not self.isFlower(HERE)):
+        if self.isFlower(HERE):
+            self.pick()
+        else:
+            if (self.isWater(AHEAD) and self.isFacing(EAST)) or (self.isFacing(SOUTH) and self.isWater(LEFT)):
+                self.turn(RIGHT)
+            if (self.isWater(AHEAD) and self.isFacing(WEST) and not self.isWater(LEFT)) or (self.isFacing(SOUTH) and self.isWater(RIGHT)):
+                self.turn(LEFT)
+            self.hop()
+@@
+harvester = Jeroo(0, 0, EAST)
+harvester.harvest()

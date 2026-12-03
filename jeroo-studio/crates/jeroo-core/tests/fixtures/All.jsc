@@ -1,0 +1,39 @@
+@PYTHON
+def solveRealMaze(self):
+    while not self.isFlower(HERE):
+        if not self.isWater(RIGHT):
+            self.turn(RIGHT)
+        elif self.isWater(AHEAD):
+            self.turn(LEFT)
+        if not self.isWater(AHEAD):
+            self.hop()
+
+def solveMazeFour(self):
+    while not (self.isNet(AHEAD) and self.isFlower(HERE)):
+        if self.isNet(AHEAD) or self.isClear(RIGHT):
+            self.turn(RIGHT)
+        self.hop()
+
+def solveSuperMaze(self):
+    while not self.isNet(AHEAD):
+        if not self.isFlower(RIGHT) and self.isClear(AHEAD):
+            self.hop()
+        elif self.isClear(LEFT):
+            self.turn(LEFT)
+            self.hop()
+        else:
+            self.turn(RIGHT)
+
+def harvest(self):
+    while not (self.isFacing(WEST) and self.isWater(AHEAD) and self.isWater(LEFT) and not self.isFlower(HERE)):
+        if self.isFlower(HERE):
+            self.pick()
+        else:
+            if (self.isWater(AHEAD) and self.isFacing(EAST)) or (self.isFacing(SOUTH) and self.isWater(LEFT)):
+                self.turn(RIGHT)
+            if (self.isWater(AHEAD) and self.isFacing(WEST) and not self.isWater(LEFT)) or (self.isFacing(SOUTH) and self.isWater(RIGHT)):
+                self.turn(LEFT)
+            self.hop()
+@@
+maze = Jeroo(19, 0, EAST)
+maze.solveRealMaze()

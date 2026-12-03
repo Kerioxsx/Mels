@@ -1,0 +1,13 @@
+@PYTHON
+def solve(self):
+    while not self.isNet(AHEAD):
+        if not self.isFlower(RIGHT) and self.isClear(AHEAD):
+            self.hop()
+        elif self.isClear(LEFT):
+            self.turn(LEFT)
+            self.hop()
+        else:
+            self.turn(RIGHT)
+@@
+maze = Jeroo(1, 0, EAST)
+maze.solve()

@@ -1,0 +1,51 @@
+# Unverified Jeroo behaviour
+
+PLAN.md §5 says what is confirmed about Jeroo. Everything in this file is
+**not** confirmed. Each item lists what the simulator does today and what kind
+of real sample would settle it. If you have a Jeroo program and island that
+shows the real behaviour, add it to `crates/jeroo-core/tests/fixtures/` and
+move the item into PLAN.md §5.
+
+## Confirmed by the course samples (moved out of "unverified")
+
+These are now locked by `crates/jeroo-core/tests/real_labs.rs`, which runs the
+five real solutions from `Jeroo_Assignments.zip` on their real maps:
+
+| Behaviour | Evidence |
+|---|---|
+| Constructor is `Jeroo(row, column, ...)` | `Maze_Four.jsc` uses `Jeroo(1, 0, EAST)`; row 1, column 0 is the only open cell on that edge (row 0 is all nets). `Real_Maze.jsc` uses `Jeroo(19, 0, EAST)`, which is open; (row 0, column 19) is water. |
+| Off the island reads as **water** for sensors | `Harvester.jsc` turns using `isWater(AHEAD)` on maps with no `W` cells at all. It only finishes correctly when the island edge counts as water. The PDFs show the island surrounded by sea. |
+| Hopping over a flower does not pick it | Maze Four's ending island still shows every flower; the run leaves the map unchanged. |
+| `isClear` is false for a flower cell | The slides define isClear as "nothing in the cell". Super Maze's `isClear(AHEAD)` check only stops at the right place under this rule. |
+| `and` binds tighter than `or`, `not` tighter than both | Python rules; the course solutions rely on it and reach the PDF end states. |
+| Native `.jsc` layout | All five real files: `@PYTHON`, methods, `@@`, main without indent. Our writer reproduces them byte for byte. |
+
+## Still unverified (behaviour chosen, flagged)
+
+| # | Behaviour | What the simulator does now | Sample needed |
+|---|---|---|---|
+| U1 | `pick()` with no flower here | No-op plus warning `pick_no_flower` | A program that picks an empty cell, and what Jeroo shows |
+| U2 | `toss()` with no flowers | No-op plus warning `toss_no_flower` | Same, for toss |
+| U3 | `toss()` when the cell ahead is not a net | Flower is spent and lost; nothing is placed | Jeroo's island after a toss at a clear cell |
+| U4 | `give()` with no Jeroo there, or no flowers | No-op plus warning | Jeroo's behaviour or error text |
+| U5 | `give()` limits (receiver pouch size) | No limit | Any documentation of a limit |
+| U6 | Creating a Jeroo on a flower | Allowed; the flower stays | A map/program pair that does it |
+| U7 | Creating a Jeroo on a net, in water, off the island or on another Jeroo | Runtime error, program stops | Jeroo's real error |
+| U8 | Recursion depth | Error after 500 nested method calls | Jeroo's real limit, if any |
+| U9 | Sensors other than `isFlower` with `HERE` | Rejected at parse time | Whether Jeroo accepts e.g. `isNet(HERE)` |
+| U10 | Jeroo `if`/`while` in the main section (`while j.isClear(AHEAD):`) | Supported | A real file that does it |
+| U11 | Reusing a Jeroo variable name (`a = Jeroo()` twice) | Compile error | Jeroo's behaviour |
+| U12 | `W` (water) cells inside the island in `.jev` | Parsed as water; hopping in crashes | Already in RealMaze.jev, so parsing is real; crash-on-entry follows from the lab text but no crash sample yet |
+| U13 | What "executed line" means for the 3,000,000 limit | Each statement, and each `if`/`elif`/`while` test, counts 1 | Jeroo's own counter |
+
+## Notes about the uploaded files
+
+- The uploaded `Beautify.jsc` uses `Jeroo(0, 10, EAST, 13)` for the left
+  Jeroo, which is column first. Under Jeroo's row-first constructor that Jeroo
+  starts on the top edge and walks off the island (test
+  `uploaded_beautify_uses_column_first_and_crashes`). With the arguments
+  swapped to `Jeroo(10, 0, EAST, 13)` and so on, it plants all 52 flowers
+  around the cross with no warnings (test
+  `beautify_with_row_first_constructors_outlines_the_cross`). The file is a
+  good style sample (small reusable methods, `def main():` wrapper); only its
+  numbers are swapped.

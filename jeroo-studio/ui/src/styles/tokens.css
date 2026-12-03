@@ -1,0 +1,49 @@
+/* Design tokens (docs/PLAN.md §9.1). Components read tokens only. */
+:root {
+  --space: 4px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --blur: 18px;
+  --dur-fast: 120ms;
+  --dur-base: 240ms;
+  --dur-slow: 480ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --bg: #0d0f1a;
+  --bg-glow-a: rgba(99, 102, 241, 0.22);
+  --bg-glow-b: rgba(45, 212, 191, 0.14);
+  --panel: rgba(255, 255, 255, 0.05);
+  --panel-border: rgba(255, 255, 255, 0.09);
+  --text: #e8eaf6;
+  --text-dim: #a3a8c3;
+  --accent-a: #6366f1;
+  --accent-b: #2dd4bf;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f5f6fb;
+    --bg-glow-a: rgba(99, 102, 241, 0.14);
+    --bg-glow-b: rgba(45, 212, 191, 0.12);
+    --panel: rgba(255, 255, 255, 0.7);
+    --panel-border: rgba(20, 24, 60, 0.1);
+    --text: #161a33;
+    --text-dim: #555b7a;
+    --ok: #059669;
+    --warn: #b45309;
+    --bad: #dc2626;
+    --shadow: 0 12px 40px rgba(20, 24, 60, 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}

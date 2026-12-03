@@ -1,0 +1,2177 @@
+[
+  {
+    "line": 11,
+    "type": "spawn",
+    "jeroo": 0,
+    "name": "maze",
+    "at": [
+      19,
+      0
+    ],
+    "dir": "EAST",
+    "flowers": 0
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      19,
+      0
+    ],
+    "to": [
+      19,
+      1
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      19,
+      1
+    ],
+    "to": [
+      19,
+      2
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "SOUTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      19,
+      2
+    ],
+    "to": [
+      20,
+      2
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      2
+    ],
+    "to": [
+      21,
+      2
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "SOUTH",
+    "to": "EAST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      2
+    ],
+    "to": [
+      21,
+      3
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      3
+    ],
+    "to": [
+      21,
+      4
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "SOUTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      4
+    ],
+    "to": [
+      22,
+      4
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      22,
+      4
+    ],
+    "to": [
+      23,
+      4
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "SOUTH",
+    "to": "EAST"
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "NORTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      4
+    ],
+    "to": [
+      22,
+      4
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      22,
+      4
+    ],
+    "to": [
+      21,
+      4
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      4
+    ],
+    "to": [
+      20,
+      4
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "NORTH",
+    "to": "EAST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      4
+    ],
+    "to": [
+      20,
+      5
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      5
+    ],
+    "to": [
+      20,
+      6
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      6
+    ],
+    "to": [
+      20,
+      7
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      7
+    ],
+    "to": [
+      20,
+      8
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      8
+    ],
+    "to": [
+      20,
+      9
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "SOUTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      9
+    ],
+    "to": [
+      21,
+      9
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      9
+    ],
+    "to": [
+      22,
+      9
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      22,
+      9
+    ],
+    "to": [
+      23,
+      9
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "SOUTH",
+    "to": "WEST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      9
+    ],
+    "to": [
+      23,
+      8
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      8
+    ],
+    "to": [
+      23,
+      7
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "WEST",
+    "to": "SOUTH"
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "SOUTH",
+    "to": "EAST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      7
+    ],
+    "to": [
+      23,
+      8
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      8
+    ],
+    "to": [
+      23,
+      9
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      9
+    ],
+    "to": [
+      23,
+      10
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      10
+    ],
+    "to": [
+      23,
+      11
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      11
+    ],
+    "to": [
+      23,
+      12
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "NORTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      12
+    ],
+    "to": [
+      22,
+      12
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      22,
+      12
+    ],
+    "to": [
+      21,
+      12
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      12
+    ],
+    "to": [
+      20,
+      12
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "NORTH",
+    "to": "EAST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      12
+    ],
+    "to": [
+      20,
+      13
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      13
+    ],
+    "to": [
+      20,
+      14
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "SOUTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      14
+    ],
+    "to": [
+      21,
+      14
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      14
+    ],
+    "to": [
+      22,
+      14
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      22,
+      14
+    ],
+    "to": [
+      23,
+      14
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "SOUTH",
+    "to": "EAST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      14
+    ],
+    "to": [
+      23,
+      15
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      15
+    ],
+    "to": [
+      23,
+      16
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      16
+    ],
+    "to": [
+      23,
+      17
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      17
+    ],
+    "to": [
+      23,
+      18
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      18
+    ],
+    "to": [
+      23,
+      19
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      19
+    ],
+    "to": [
+      23,
+      20
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      20
+    ],
+    "to": [
+      23,
+      21
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      21
+    ],
+    "to": [
+      23,
+      22
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "NORTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      22
+    ],
+    "to": [
+      22,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      22,
+      22
+    ],
+    "to": [
+      21,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      22
+    ],
+    "to": [
+      20,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      22
+    ],
+    "to": [
+      19,
+      22
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "NORTH",
+    "to": "WEST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      19,
+      22
+    ],
+    "to": [
+      19,
+      21
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "WEST",
+    "to": "NORTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      19,
+      21
+    ],
+    "to": [
+      18,
+      21
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "NORTH",
+    "to": "WEST"
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "WEST",
+    "to": "SOUTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      18,
+      21
+    ],
+    "to": [
+      19,
+      21
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "SOUTH",
+    "to": "EAST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      19,
+      21
+    ],
+    "to": [
+      19,
+      22
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "SOUTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      19,
+      22
+    ],
+    "to": [
+      20,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      22
+    ],
+    "to": [
+      21,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      22
+    ],
+    "to": [
+      22,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      22,
+      22
+    ],
+    "to": [
+      23,
+      22
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "SOUTH",
+    "to": "WEST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      22
+    ],
+    "to": [
+      23,
+      21
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      21
+    ],
+    "to": [
+      23,
+      20
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      20
+    ],
+    "to": [
+      23,
+      19
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      19
+    ],
+    "to": [
+      23,
+      18
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      18
+    ],
+    "to": [
+      23,
+      17
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      17
+    ],
+    "to": [
+      23,
+      16
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      16
+    ],
+    "to": [
+      23,
+      15
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      15
+    ],
+    "to": [
+      23,
+      14
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "WEST",
+    "to": "NORTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      23,
+      14
+    ],
+    "to": [
+      22,
+      14
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      22,
+      14
+    ],
+    "to": [
+      21,
+      14
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      14
+    ],
+    "to": [
+      20,
+      14
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "NORTH",
+    "to": "WEST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      14
+    ],
+    "to": [
+      20,
+      13
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "WEST",
+    "to": "NORTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      13
+    ],
+    "to": [
+      19,
+      13
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      19,
+      13
+    ],
+    "to": [
+      18,
+      13
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      18,
+      13
+    ],
+    "to": [
+      17,
+      13
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "NORTH",
+    "to": "EAST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      17,
+      13
+    ],
+    "to": [
+      17,
+      14
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      17,
+      14
+    ],
+    "to": [
+      17,
+      15
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      17,
+      15
+    ],
+    "to": [
+      17,
+      16
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      17,
+      16
+    ],
+    "to": [
+      17,
+      17
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      17,
+      17
+    ],
+    "to": [
+      17,
+      18
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "SOUTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      17,
+      18
+    ],
+    "to": [
+      18,
+      18
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      18,
+      18
+    ],
+    "to": [
+      19,
+      18
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      19,
+      18
+    ],
+    "to": [
+      20,
+      18
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      18
+    ],
+    "to": [
+      21,
+      18
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "SOUTH",
+    "to": "EAST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      18
+    ],
+    "to": [
+      21,
+      19
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      19
+    ],
+    "to": [
+      21,
+      20
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "NORTH"
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "NORTH",
+    "to": "WEST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      20
+    ],
+    "to": [
+      21,
+      19
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      19
+    ],
+    "to": [
+      21,
+      18
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "WEST",
+    "to": "NORTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      21,
+      18
+    ],
+    "to": [
+      20,
+      18
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      20,
+      18
+    ],
+    "to": [
+      19,
+      18
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      19,
+      18
+    ],
+    "to": [
+      18,
+      18
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      18,
+      18
+    ],
+    "to": [
+      17,
+      18
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "NORTH",
+    "to": "EAST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      17,
+      18
+    ],
+    "to": [
+      17,
+      19
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      17,
+      19
+    ],
+    "to": [
+      17,
+      20
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "NORTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      17,
+      20
+    ],
+    "to": [
+      16,
+      20
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      16,
+      20
+    ],
+    "to": [
+      15,
+      20
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "NORTH",
+    "to": "EAST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      15,
+      20
+    ],
+    "to": [
+      15,
+      21
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      15,
+      21
+    ],
+    "to": [
+      15,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      15,
+      22
+    ],
+    "to": [
+      15,
+      23
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "SOUTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      15,
+      23
+    ],
+    "to": [
+      16,
+      23
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      16,
+      23
+    ],
+    "to": [
+      17,
+      23
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "SOUTH",
+    "to": "EAST"
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "NORTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      17,
+      23
+    ],
+    "to": [
+      16,
+      23
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      16,
+      23
+    ],
+    "to": [
+      15,
+      23
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "NORTH",
+    "to": "WEST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      15,
+      23
+    ],
+    "to": [
+      15,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      15,
+      22
+    ],
+    "to": [
+      15,
+      21
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      15,
+      21
+    ],
+    "to": [
+      15,
+      20
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "WEST",
+    "to": "SOUTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      15,
+      20
+    ],
+    "to": [
+      16,
+      20
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      16,
+      20
+    ],
+    "to": [
+      17,
+      20
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "SOUTH",
+    "to": "WEST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      17,
+      20
+    ],
+    "to": [
+      17,
+      19
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      17,
+      19
+    ],
+    "to": [
+      17,
+      18
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "WEST",
+    "to": "NORTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      17,
+      18
+    ],
+    "to": [
+      16,
+      18
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      16,
+      18
+    ],
+    "to": [
+      15,
+      18
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      15,
+      18
+    ],
+    "to": [
+      14,
+      18
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      14,
+      18
+    ],
+    "to": [
+      13,
+      18
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "NORTH",
+    "to": "EAST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      13,
+      18
+    ],
+    "to": [
+      13,
+      19
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      13,
+      19
+    ],
+    "to": [
+      13,
+      20
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "NORTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      13,
+      20
+    ],
+    "to": [
+      12,
+      20
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      12,
+      20
+    ],
+    "to": [
+      11,
+      20
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      11,
+      20
+    ],
+    "to": [
+      10,
+      20
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      10,
+      20
+    ],
+    "to": [
+      9,
+      20
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      9,
+      20
+    ],
+    "to": [
+      8,
+      20
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "NORTH",
+    "to": "EAST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      8,
+      20
+    ],
+    "to": [
+      8,
+      21
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      8,
+      21
+    ],
+    "to": [
+      8,
+      22
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "EAST",
+    "to": "NORTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      8,
+      22
+    ],
+    "to": [
+      7,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      7,
+      22
+    ],
+    "to": [
+      6,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      6,
+      22
+    ],
+    "to": [
+      5,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      5,
+      22
+    ],
+    "to": [
+      4,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      4,
+      22
+    ],
+    "to": [
+      3,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      3,
+      22
+    ],
+    "to": [
+      2,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      2,
+      22
+    ],
+    "to": [
+      1,
+      22
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      1,
+      22
+    ],
+    "to": [
+      0,
+      22
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "NORTH",
+    "to": "WEST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      0,
+      22
+    ],
+    "to": [
+      0,
+      21
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      0,
+      21
+    ],
+    "to": [
+      0,
+      20
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "WEST",
+    "to": "SOUTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      0,
+      20
+    ],
+    "to": [
+      1,
+      20
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      1,
+      20
+    ],
+    "to": [
+      2,
+      20
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      2,
+      20
+    ],
+    "to": [
+      3,
+      20
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      3,
+      20
+    ],
+    "to": [
+      4,
+      20
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      4,
+      20
+    ],
+    "to": [
+      5,
+      20
+    ]
+  },
+  {
+    "line": 5,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "SOUTH",
+    "to": "WEST"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      5,
+      20
+    ],
+    "to": [
+      5,
+      19
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      5,
+      19
+    ],
+    "to": [
+      5,
+      18
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      5,
+      18
+    ],
+    "to": [
+      5,
+      17
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      5,
+      17
+    ],
+    "to": [
+      5,
+      16
+    ]
+  },
+  {
+    "line": 7,
+    "type": "turn",
+    "jeroo": 0,
+    "from": "WEST",
+    "to": "SOUTH"
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      5,
+      16
+    ],
+    "to": [
+      6,
+      16
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      6,
+      16
+    ],
+    "to": [
+      7,
+      16
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      7,
+      16
+    ],
+    "to": [
+      8,
+      16
+    ]
+  },
+  {
+    "line": 9,
+    "type": "hop",
+    "jeroo": 0,
+    "from": [
+      8,
+      16
+    ],
+    "to": [
+      9,
+      16
+    ]
+  }
+]

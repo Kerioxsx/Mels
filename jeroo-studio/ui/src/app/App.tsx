@@ -3,6 +3,10 @@ import TitleBar from "../components/TitleBar";
 import IslandCanvas from "../components/IslandCanvas";
 import PlaybackBar from "../components/PlaybackBar";
 import Inspector from "../components/Inspector";
+import ProjectBar from "../components/ProjectBar";
+import DropZone from "../components/DropZone";
+import ExportSheet from "../components/ExportSheet";
+import Toasts from "../components/Toasts";
 import JerooEditor from "../editor/JerooEditor";
 import { useStore } from "../state/store";
 
@@ -21,11 +25,20 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const st = useStore.getState();
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key === "Enter") {
         e.preventDefault();
         void st.run();
         return;
       }
+      if (mod && !e.shiftKey && (e.key === "s" || e.key === "e" || e.key === "o")) {
+        e.preventDefault();
+        if (e.key === "s") void st.saveProject();
+        else if (e.key === "e") st.project ? st.setExportOpen(true) : st.toast("Open some assignments first.");
+        else document.querySelector<HTMLButtonElement>('button[title^="Open files"]')?.click();
+        return;
+      }
+      if (st.exportOpen) return;
       const el = e.target as HTMLElement;
       if (el.closest(".cm-editor") || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -55,6 +68,7 @@ export default function App() {
         Skip to island
       </a>
       <TitleBar />
+      <ProjectBar />
       <main className="workspace">
         <section className="glass editor-pane" aria-label="Code">
           <JerooEditor value={s.source} onChange={s.setSource} onRun={() => void s.run()} parse={s.parse} runError={s.runError} playLine={playLine} />
@@ -67,6 +81,9 @@ export default function App() {
         </section>
         <Inspector />
       </main>
+      <DropZone />
+      <ExportSheet />
+      <Toasts />
       <div id="announcer" className="sr-only" aria-live="polite" role="status">
         {s.announce}
       </div>

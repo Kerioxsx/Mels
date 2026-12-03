@@ -99,3 +99,35 @@ export const WARN_TEXT: Record<WarnKind, string> = {
   give_no_flower: "give() with no flowers in the pouch",
   give_no_jeroo: "give() with no Jeroo in that direction",
 };
+
+// ---------------------------------------------------------------------------
+// Projects (jeroo_io::api). Bytes travel as base64.
+
+export type Stamp = { year: number; month: number; day: number; hour: number; minute: number; second: number };
+export type FileEntry = { name: string; data: string; modified?: Stamp | null };
+export type Assignment = { name: string; pdf: FileEntry | null; maps: FileEntry[]; code: FileEntry | null };
+export type Project = { format: string; version: number; assignments: Assignment[]; extras: FileEntry[] };
+export type InFile = { name: string; data: string };
+export type Imported = { project: Project; notes: string[] };
+
+export type CheckStatus = "pass" | "warn" | "fail" | "skip";
+export type Check = { id: string; status: CheckStatus; label: string; detail?: string };
+export type VerifyReport = { assignment: string; ok: boolean; checks: Check[]; line_counts: Record<string, number> };
+export type ExportFile = { path: string; bytes: number; kind: "pdf" | "map" | "code" | "extra"; rewritten: boolean };
+export type ExportPlan = { ok: boolean; files: ExportFile[]; reports: VerifyReport[]; extras: Check[] };
+
+async function projectCall<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
+  if (inDesktopShell()) return invoke<T>("project_api", { cmd, args });
+  return call<T>(cmd, args);
+}
+
+export const importFiles = (project: Project | null, files: InFile[]) => projectCall<Imported>("import_files", { project, files });
+export const verifyAssignment = (assignment: Assignment) => projectCall<VerifyReport>("verify_assignment", { assignment });
+export const planExport = (project: Project) => projectCall<ExportPlan>("plan_export", { project });
+export const exportZip = (project: Project, force: boolean) =>
+  projectCall<{ plan: ExportPlan; forced: boolean; zip: string | null }>("export_zip", { project, force });
+export const exportJsc = (assignment: Assignment, force: boolean) =>
+  projectCall<{ report: VerifyReport; text: string | null }>("export_jsc", { assignment, force });
+export const saveProjectFile = (project: Project) => projectCall<{ data: string }>("save_project", { project });
+/** Desktop only: read dropped or picked paths (files and folders). */
+export const importPaths = (project: Project | null, paths: string[]) => invoke<Imported>("import_paths", { project, paths });

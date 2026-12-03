@@ -1,7 +1,11 @@
 // App state. Playback position lives here; the canvas renderer subscribes
 // outside React so animation frames never re-render components.
 import { create } from "zustand";
-import { parseJsc, parseMap, runSim, type ParseReply } from "../lib/api";
+import {
+  importFiles, importPaths, parseJsc, runSim, saveProjectFile, verifyAssignment,
+  type Assignment, type Imported, type InFile, type ParseReply, type Project, type VerifyReport,
+} from "../lib/api";
+import { b64ToText, saveBytes, textToB64 } from "../lib/files";
 import { Timeline, describe } from "../sim/model";
 import { stepDuration, type Anim } from "../sim/render";
 import { systemPrefersReduced, type MotionLevel } from "../motion/tokens";
@@ -34,9 +38,26 @@ type State = {
   motionFromSystem: boolean;
   announce: string;
 
+  // project
+  project: Project | null;
+  active: string | null;
+  activeMap: string | null;
+  reports: Record<string, VerifyReport | "checking" | undefined>;
+  toasts: Toast[];
+  exportOpen: boolean;
+  importing: boolean;
+
+  importInFiles: (files: InFile[]) => Promise<void>;
+  importDesktopPaths: (paths: string[]) => Promise<void>;
+  select: (name: string) => void;
+  selectMap: (name: string) => void;
+  verifyActive: () => Promise<void>;
+  saveProject: () => Promise<void>;
+  setExportOpen: (v: boolean) => void;
+  toast: (text: string, tone?: Toast["tone"], detail?: string[]) => void;
+  dismissToast: (id: number) => void;
+
   setSource: (s: string) => void;
-  loadMap: (text: string, name: string) => Promise<void>;
-  loadSource: (text: string, name: string) => void;
   lint: () => Promise<void>;
   run: () => Promise<void>;
   play: () => void;
@@ -50,6 +71,19 @@ type State = {
   setGhosts: (v: boolean) => void;
   setMotion: (m: MotionLevel | "system") => void;
 };
+
+export type Toast = { id: number; text: string; tone: "info" | "ok" | "bad"; detail?: string[] };
+let toastId = 0;
+let verifyTimer = 0;
+
+export const activeAssignment = (s: { project: Project | null; active: string | null }): Assignment | null =>
+  s.project?.assignments.find((a) => a.name === s.active) ?? null;
+
+export const sortedAssignments = (p: Project | null): Assignment[] =>
+  p ? [...p.assignments].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || (a.name < b.name ? -1 : 1)) : [];
+
+const sortedMaps = (a: Assignment) => [...a.maps].sort((x, y) => (x.name < y.name ? -1 : 1));
+const rowsOf = (text: string) => text.replace(/\r\n/g, "\n").trim().split("\n");
 
 const names = (t: Timeline | null, pos: number) => (t ? t.worldAt(pos).jeroos.map((j) => j?.name) : []);
 
@@ -75,21 +109,115 @@ export const useStore = create<State>((set, get) => ({
   motionFromSystem: true,
   announce: "",
 
-  setSource: (source) => set({ source }),
+  project: null,
+  active: null,
+  activeMap: null,
+  reports: {},
+  toasts: [],
+  exportOpen: false,
+  importing: false,
 
-  loadSource: (source, sourceName) => {
-    set({ source, sourceName, timeline: null, pos: 0, playing: false, anim: null, runError: null });
-    void get().lint();
+  setSource: (source) => {
+    const { project, active } = get();
+    const a = activeAssignment(get());
+    if (!project || !a) return set({ source });
+    const code = { name: a.code?.name ?? `${a.name}.jsc`, data: textToB64(source), modified: null };
+    const assignments = project.assignments.map((x) => (x.name === active ? { ...x, code } : x));
+    set({ source, project: { ...project, assignments }, reports: { ...get().reports, [a.name]: undefined } });
+    window.clearTimeout(verifyTimer);
+    verifyTimer = window.setTimeout(() => void get().verifyActive(), 900);
   },
 
-  loadMap: async (text, name) => {
-    const r = await parseMap(text);
-    if (!r.ok) {
-      set({ mapError: `${name}: ${r.error}`, announce: `Map not loaded: ${r.error}` });
-      return;
+  importInFiles: async (files) => {
+    if (!files.length) return;
+    set({ importing: true });
+    try {
+      applyImported(await importFiles(get().project, files));
+    } catch (e) {
+      get().toast(`Import failed: ${e instanceof Error ? e.message : e}`, "bad");
+    } finally {
+      set({ importing: false });
     }
-    set({ mapText: text, mapName: name, mapRows: r.rows, mapError: null, timeline: null, pos: 0, playing: false, anim: null });
   },
+
+  importDesktopPaths: async (paths) => {
+    if (!paths.length) return;
+    set({ importing: true });
+    try {
+      applyImported(await importPaths(get().project, paths));
+    } catch (e) {
+      get().toast(`Import failed: ${e instanceof Error ? e.message : e}`, "bad");
+    } finally {
+      set({ importing: false });
+    }
+  },
+
+  select: (name) => {
+    const a = get().project?.assignments.find((x) => x.name === name);
+    if (!a) return;
+    const map = sortedMaps(a)[0] ?? null;
+    const source = a.code ? b64ToText(a.code.data) : "@PYTHON\n@@\n";
+    set({
+      active: name,
+      activeMap: map?.name ?? null,
+      source,
+      sourceName: `${a.name}.jsc`,
+      ...(map ? { mapText: b64ToText(map.data), mapName: map.name, mapRows: rowsOf(b64ToText(map.data)), mapError: null } : {}),
+      timeline: null,
+      ranSource: null,
+      runError: null,
+      pos: 0,
+      playing: false,
+      anim: null,
+      parse: null,
+      announce: `Opened ${name}.`,
+    });
+    void get().lint();
+    if (!get().reports[name]) void get().verifyActive();
+  },
+
+  selectMap: (name) => {
+    const a = activeAssignment(get());
+    const m = a?.maps.find((x) => x.name === name);
+    if (!m) return;
+    const text = b64ToText(m.data);
+    set({ activeMap: name, mapText: text, mapName: name, mapRows: rowsOf(text), timeline: null, pos: 0, playing: false, anim: null });
+  },
+
+  verifyActive: async () => {
+    const a = activeAssignment(get());
+    if (!a) return;
+    set({ reports: { ...get().reports, [a.name]: "checking" } });
+    try {
+      const r = await verifyAssignment(a);
+      // Ignore results for code that changed meanwhile.
+      if (activeAssignment(get())?.code?.data === a.code?.data) set({ reports: { ...get().reports, [a.name]: r } });
+    } catch (e) {
+      set({ reports: { ...get().reports, [a.name]: undefined } });
+      get().toast(`Could not verify ${a.name}: ${e instanceof Error ? e.message : e}`, "bad");
+    }
+  },
+
+  saveProject: async () => {
+    const p = get().project;
+    if (!p) return get().toast("Nothing to save yet: open some assignments first.", "info");
+    try {
+      const { data } = await saveProjectFile(p);
+      const where = await saveBytes("Jeroo Studio project.jstudio", data, "jstudio");
+      if (where) get().toast(`Saved project to ${where}`, "ok");
+    } catch (e) {
+      get().toast(`Save failed: ${e instanceof Error ? e.message : e}`, "bad");
+    }
+  },
+
+  setExportOpen: (exportOpen) => set({ exportOpen }),
+
+  toast: (text, tone = "info", detail) => {
+    const id = ++toastId;
+    set({ toasts: [...get().toasts, { id, text, tone, detail }].slice(-4), announce: text });
+    window.setTimeout(() => get().dismissToast(id), tone === "bad" ? 9000 : 6000);
+  },
+  dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
 
   lint: async () => {
     const src = get().source;
@@ -220,4 +348,16 @@ if (typeof matchMedia !== "undefined") {
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => {
     if (useStore.getState().motionFromSystem) useStore.setState({ motion: e.matches ? "reduced" : "full" });
   });
+}
+
+function applyImported(imp: Imported) {
+  const st = useStore.getState();
+  const before = new Set(st.project?.assignments.map((a) => a.name) ?? []);
+  useStore.setState({ project: imp.project });
+  const added = sortedAssignments(imp.project).filter((a) => !before.has(a.name));
+  const target = added[0]?.name ?? st.active ?? sortedAssignments(imp.project)[0]?.name;
+  // Re-open the active assignment if its files changed, or open the first new one.
+  if (target) useStore.getState().select(target);
+  const n = imp.project.assignments.length;
+  st.toast(`${n} assignment${n === 1 ? "" : "s"} open${added.length ? `, ${added.length} new` : ""}`, "ok", imp.notes);
 }

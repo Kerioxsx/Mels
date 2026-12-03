@@ -37,3 +37,58 @@ left.solve()
 - Constructor: `Jeroo(row, column, DIRECTION, flowers)`, row first. Forms:
   `Jeroo()`, `Jeroo(f)`, `Jeroo(r, c)`, `Jeroo(r, c, DIR)`, `Jeroo(r, c, f)`,
   `Jeroo(r, c, DIR, f)`. Defaults: 0, 0, EAST, 0.
+
+## Assignments zip
+
+Matches the course's own `Jeroo_Assignments.zip` (verified: importing it and
+exporting again gives the same entries, order, bytes, dates and compression;
+`crates/jeroo-io/tests/roundtrip.rs`).
+
+```
+Harvester/05a.Harvester_2_1.pdf   PDF under its own name (upload prefix removed)
+Harvester/Harvester2a.jev         maps under their own names, sorted
+Harvester/Harvester2b.jev
+Harvester/Harvester.jsc           code renamed after the folder
+Maze_Four/...                     assignments sorted by name (ignoring case)
+All_In_One/All.jsc                extra files last, in imported order
+```
+
+- Folder name: the PDF name without upload prefix, lab number, extension and
+  trailing `_digits` (`05a.Harvester_2_1.pdf` -> `Harvester`). Characters
+  Windows forbids in names become `_`.
+- Only file entries (no folder entries), all deflated, Unix permissions 0644.
+- Unchanged files keep the date they had in an imported zip; new or changed
+  files get the current time in UTC (zip dates have no time zone).
+- Code is always written native and comment-free, extras included.
+- Import: a folder holding a `.pdf` or `.jev` is an assignment; any other
+  folder is kept as extra files. A single wrapping folder is unwrapped.
+  Paths with `..` or a leading `/` reject the whole zip; zips that inflate
+  past 256 MB are refused.
+
+### Pairing loose files
+
+Upload prefixes (`964d6f54-`) are removed first. Each PDF names an
+assignment. A map or code file joins the assignment whose name matches its
+own, comparing letters and digits only, ignoring case, and also trying the
+name without a trailing variant (`Harvester2a` -> `Harvester`,
+`RealMaze2` -> `RealMaze`); otherwise the longest assignment name it starts
+with. Files that match nothing start a new assignment named after the file.
+Re-importing an identical file changes nothing.
+
+## `.jstudio` project
+
+A zip holding one `project.json`:
+
+```json
+{
+  "format": "jeroo-studio-project",
+  "version": 1,
+  "assignments": [
+    {"name": "Harvester",
+     "pdf": {"name": "05a.Harvester_2_1.pdf", "data": "<base64>", "modified": {"year": 2026, "month": 12, "day": 2, "hour": 9, "minute": 31, "second": 54}},
+     "maps": [{"name": "Harvester2a.jev", "data": "<base64>", "modified": null}],
+     "code": {"name": "Harvester.jsc", "data": "<base64>", "modified": null}}
+  ],
+  "extras": [{"name": "All_In_One/All.jsc", "data": "<base64>", "modified": null}]
+}
+```

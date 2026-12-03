@@ -36,6 +36,13 @@ Result schema:
 }
 ```
 
+### `sim.run`
+
+Reference simulation for the export gate's cross-check. Params
+`{code, map, max_lines?, trace?}`; the result is the same envelope
+`jeroo batch` prints: `{"compile_error": …}`, `{"map_error": "…"}` or
+`{"result": RunResult}`. Rust compares it with its own run as JSON values.
+
 ## Planned
 
 `pdf.analyze`, `rules.extract`, `figures.read`, `tiles.calibrate`,
@@ -55,6 +62,33 @@ Tauri commands; in a plain browser the dev server pipes the same JSON to
 | `parse_map` | `{map}` | `{ok, error, rows: [24 strings of . N W F]}` |
 | `run_sim` | `{source, map}` | the `RunResult` JSON plus `trace_note`; a compile or map error is a rejected call (`"line N: message"`) |
 | `core_info` | `{}` | `{version}` |
+
+Project commands (`jeroo_io::api`; in the desktop app through one Tauri
+command, `project_api {cmd, args}`). File bytes are base64.
+
+| Command | Args | Reply |
+|---|---|---|
+| `import_files` | `{project?, files: [{name, data}]}` | `{project, notes: [string]}` |
+| `verify_assignment` | `{assignment}` | `VerifyReport {assignment, ok, checks: [{id, status: pass\|warn\|fail\|skip, label, detail?}], line_counts}` |
+| `plan_export` | `{project}` | `{ok, files: [{path, bytes, kind, rewritten}], reports: [VerifyReport], extras: [check]}` |
+| `export_zip` | `{project, force?}` | `{plan, forced, zip: base64 \| null}`: `zip` is null when refused |
+| `export_jsc` | `{assignment, force?}` | `{report, text: string \| null}` |
+| `save_project` | `{project}` | `{data: base64}` (a `.jstudio` file) |
+
+Desktop only: `import_paths {project?, paths}` reads files and folders
+(recursively, skipping hidden entries) and imports them; `write_file
+{path, data}` writes a file the user chose in a save dialog.
+
+### Export gate
+
+`verify_assignment` fails (and export is refused) unless the code compiles,
+the assignment has at least one valid map, the code finishes on every map
+without crashing, erroring or hitting the step limit, and the Python
+reference simulator returns exactly the same result on every map. Removing
+comments or converting the layout is a warning (export does it). The goal
+check is skipped until PDF analysis exists (M5 to M7). Extra `.jsc` files
+must compile. "Export anyway" writes the same files and returns
+`forced: true`.
 
 `run_sim` sends at most 200,000 trace steps. Past that, `line` events are
 dropped first, then the trace is cut; `trace_note` says which, and the final

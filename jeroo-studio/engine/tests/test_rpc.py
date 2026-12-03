@@ -46,4 +46,14 @@ def test_subprocess_roundtrip():
         capture_output=True, text=True, cwd=ENGINE_DIR, timeout=30,
     )
     assert p.returncode == 0, p.stderr
-    assert json.loads(p.stdout)["result"]["capabilities"] == ["ping"]
+    assert json.loads(p.stdout)["result"]["capabilities"] == ["ping", "sim.run"]
+
+
+def test_sim_run():
+    rows = "\n".join(["." * 24] * 24) + "\n"
+    r = call({"jsonrpc": "2.0", "id": 9, "method": "sim.run", "params": {"code": "@@\nj = Jeroo()\nj.hop()\n", "map": rows}})
+    res = r["result"]["result"]
+    assert res["outcome"] == {"kind": "finished"}
+    assert res["jeroos"][0]["col"] == 1
+    assert "compile_error" in call({"jsonrpc": "2.0", "id": 10, "method": "sim.run", "params": {"code": "@@\nx.hop()\n", "map": rows}})["result"]
+    assert call({"jsonrpc": "2.0", "id": 11, "method": "sim.run", "params": {"code": 1}})["error"]["code"] == -32602

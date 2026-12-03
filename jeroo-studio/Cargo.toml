@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["crates/jeroo-core", "crates/jeroo-cli", "src-tauri"]
-default-members = ["crates/jeroo-core", "crates/jeroo-cli"]
+members = ["crates/jeroo-core", "crates/jeroo-io", "crates/jeroo-cli", "src-tauri"]
+default-members = ["crates/jeroo-core", "crates/jeroo-io", "crates/jeroo-cli"]
 
 [workspace.package]
 version = "0.1.0"

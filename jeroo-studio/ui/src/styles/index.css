@@ -83,7 +83,7 @@ kbd {
 
 .app {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   height: 100%;
   min-height: 0;
 }
@@ -458,4 +458,258 @@ button:disabled {
   color: var(--text);
   border: 1px solid var(--panel-border) !important;
   border-radius: 8px;
+}
+
+/* ---------- project bar ---------- */
+.project-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  min-width: 0;
+  padding: 2px;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 200px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  font-size: 14px;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.tab[aria-selected="true"] {
+  border-color: var(--accent-a);
+  background: color-mix(in srgb, var(--accent-a) 18%, var(--panel));
+  font-weight: 600;
+}
+.tab-pass svg {
+  color: var(--ok);
+}
+.tab-fail svg {
+  color: var(--bad);
+}
+.tab-unknown svg,
+.tab-checking svg {
+  color: var(--text-dim);
+}
+.bare-select {
+  background: transparent;
+  border: none;
+  max-width: 180px;
+}
+.bare-select option {
+  background: var(--bg);
+}
+
+/* ---------- drop overlay ---------- */
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  pointer-events: none;
+}
+.drop-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 56px;
+  border-radius: var(--radius-lg);
+  border: 2px dashed var(--accent-b);
+  background: var(--panel);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent-b) 18%, transparent), var(--shadow);
+  text-align: center;
+  animation: drop-pulse 1.4s var(--ease-out) infinite alternate;
+}
+@keyframes drop-pulse {
+  to {
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent-b) 8%, transparent), var(--shadow);
+  }
+}
+[data-motion="reduced"] .drop-card,
+[data-motion="off"] .drop-card {
+  animation: none;
+}
+
+/* ---------- toasts ---------- */
+.toasts {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(380px, calc(100vw - 32px));
+}
+.toast {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 10px 10px 14px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  animation: toast-in var(--dur-base) var(--ease-out) both;
+}
+.toast-ok {
+  border-left: 4px solid var(--ok);
+}
+.toast-bad {
+  border-left: 4px solid var(--bad);
+}
+.toast-info {
+  border-left: 4px solid var(--accent-a);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+/* ---------- export sheet ---------- */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, #000 45%, transparent);
+  animation: fade-in var(--dur-base) var(--ease-out) both;
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(980px, 100%);
+  max-height: min(88vh, 900px);
+  padding: 18px;
+  background: var(--bg);
+  animation: sheet-in var(--dur-slow) var(--ease-out) both;
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+}
+.sheet-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 14px;
+  overflow: auto;
+  min-height: 0;
+}
+@media (max-width: 760px) {
+  .sheet-body {
+    grid-template-columns: 1fr;
+  }
+}
+.report {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  margin-bottom: 8px;
+}
+.report summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.report ul {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.check-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+}
+.check-row svg {
+  flex: none;
+  margin-top: 2px;
+}
+.zip-tree {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  font-size: 13px;
+  align-self: start;
+}
+.zip-tree > ul {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tag {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--accent-b) 20%, transparent);
+  color: var(--accent-b);
+}
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.checks ul {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mini-check {
+  display: flex;
+  gap: 7px;
+  font-size: 12px;
+}
+.mini-check > span:first-child {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  font-weight: 800;
+}
+.mini-pass > span:first-child {
+  color: var(--ok);
+}
+.mini-warn > span:first-child {
+  color: var(--warn);
+}
+.mini-fail > span:first-child {
+  color: var(--bad);
+}
+.mini-skip > span:first-child {
+  color: var(--text-dim);
 }

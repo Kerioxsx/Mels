@@ -17,3 +17,6 @@ tauri = { version = "2", features = [] }
 serde.workspace = true
 serde_json.workspace = true
 jeroo-core = { path = "../crates/jeroo-core" }
+jeroo-io = { path = "../crates/jeroo-io" }
+tauri-plugin-dialog = "2"
+base64 = "0.22"

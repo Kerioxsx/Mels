@@ -1,5 +1,5 @@
 import { CircleCheck, CircleX, Flower2, Hourglass, TriangleAlert } from "lucide-react";
-import { useStore } from "../state/store";
+import { activeAssignment, useStore } from "../state/store";
 import { CRASH_TEXT, WARN_TEXT, type Outcome } from "../lib/api";
 import { describe } from "../sim/model";
 
@@ -12,6 +12,8 @@ export default function Inspector() {
   const parse = useStore((s) => s.parse);
   const seek = useStore((s) => s.seek);
   const pause = useStore((s) => s.pause);
+  const assignment = useStore((s) => activeAssignment(s));
+  const report = useStore((s) => (s.active ? s.reports[s.active] : undefined));
   const world = t?.worldAt(pos);
   const names = world?.jeroos.map((j) => j?.name ?? "") ?? [];
   const current = t && pos > 0 ? t.steps[pos - 1] : null;
@@ -68,6 +70,32 @@ export default function Inspector() {
             )}
           </ul>
         </details>
+      )}
+
+      {assignment && (
+        <section className="checks" aria-label={`Checks for ${assignment.name}`}>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-dim)]">
+            Checks {report === "checking" && <span className="font-normal normal-case">(checking…)</span>}
+          </h3>
+          {report && report !== "checking" ? (
+            <ul>
+              {report.checks
+                .filter((c) => c.status !== "pass" || c.id.startsWith("run:"))
+                .map((c) => (
+                  <li key={c.id} className={`mini-check mini-${c.status}`}>
+                    <span aria-hidden>{{ pass: "✓", warn: "!", fail: "✗", skip: "–" }[c.status]}</span>
+                    <span className="sr-only">{c.status}:</span>
+                    <span>
+                      {c.label}
+                      {c.detail && c.status !== "pass" && <span className="block text-[var(--text-dim)]">{c.detail}</span>}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          ) : report !== "checking" ? (
+            <p className="text-xs text-[var(--text-dim)]">Not checked yet.</p>
+          ) : null}
+        </section>
       )}
 
       {parse?.ok && (

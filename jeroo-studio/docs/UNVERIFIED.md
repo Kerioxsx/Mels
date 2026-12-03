@@ -36,6 +36,8 @@ five real solutions from `Jeroo_Assignments.zip` on their real maps:
 | U10 | Jeroo `if`/`while` in the main section (`while j.isClear(AHEAD):`) | Supported | A real file that does it |
 | U11 | Reusing a Jeroo variable name (`a = Jeroo()` twice) | Compile error | Jeroo's behaviour |
 | U12 | `W` (water) cells inside the island in `.jev` | Parsed as water; hopping in crashes | Already in RealMaze.jev, so parsing is real; crash-on-entry follows from the lab text but no crash sample yet |
+| U14 | Extra folders in the course zip (`All_In_One/All.jsc`) | Kept and exported as extra files; extra code must compile and is rewritten native, but is not run (no map is paired with it) | What `All.jsc` is for: if it should pass on some map, which one |
+| U15 | Dates of new or changed files in an exported zip | Current time in UTC (zip dates carry no time zone; the course zip's dates look like local time) | Whether local time matters to the course |
 | U13 | What "executed line" means for the 3,000,000 limit | Each statement, and each `if`/`elif`/`while` test, counts 1 | Jeroo's own counter |
 
 ## Notes about the uploaded files

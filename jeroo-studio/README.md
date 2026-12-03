@@ -13,12 +13,14 @@ back in an animated simulator. The full specification is
 | M1 `jeroo-core`: `.jev`/`.jsc` parse and write, interpreter, trace, CLI | done |
 | M2 Python reference simulator + differential suite | done: 0 mismatches over 10,000 random cases (x2 runs) |
 | M3 UI shell + simulator view | done: canvas island, editor with live errors, playback and scrubbing, crash effects, reduced motion; 60 fps measured |
-| M4 to M11 | not started |
+| M4 Import/export | done: course zip round-trips exactly (entries, order, bytes, dates); export gated on Rust + Python agreement on every map |
+| M5 to M11 | not started |
 
 ## Layout
 
 ```
 crates/jeroo-core   island model, .jev/.jsc formats, parser, interpreter, trace
+crates/jeroo-io     projects, zip import/export, export gate, engine client
 crates/jeroo-cli    `jeroo` command-line tool
 src-tauri           desktop shell (Tauri 2) and engine supervisor
 ui                  React + TypeScript + Vite + Tailwind front end
@@ -33,6 +35,7 @@ docs                PLAN, UNVERIFIED, FORMATS, IPC
 cargo test -p jeroo-core -p jeroo-cli
 cargo run -p jeroo-cli -- run crates/jeroo-core/tests/fixtures/Maze_Four.jsc crates/jeroo-core/tests/fixtures/MazeFour.jev
 cargo run -p jeroo-cli -- fmt some_file.jsc        # convert to native layout, drop comments
+cargo run -p jeroo-cli -- export ~/Downloads/lab5 -o Jeroo_Assignments.zip   # verify, then zip
 
 # Python engine (includes the reference simulator in engine/jeroo_engine/sim)
 cd engine && python -m pytest -q
@@ -51,10 +54,10 @@ cargo tauri dev            # from src-tauri/
 # UI in a plain browser (calls the real Rust simulator through `jeroo api`)
 cargo build --release -p jeroo-cli
 cd ui && npm run dev                       # http://localhost:5173
-npm run build && npx vite preview &        # then: node tests/ui_smoke.cjs
+npm run build && npx vite preview &        # then: node tests/ui_smoke.cjs; node tests/ui_projects.cjs
 ```
 
-Keys: Ctrl+Enter runs; outside the editor, Space plays or pauses, Left/Right
+Keys: Ctrl+Enter runs, Ctrl+O opens, Ctrl+S saves the project, Ctrl+E exports; outside the editor, Space plays or pauses, Left/Right
 step, Home/End jump, `[` and `]` change speed. The Motion menu (system, full,
 reduced, off) follows the Windows "animation effects" setting until changed.
 

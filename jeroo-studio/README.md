@@ -1,0 +1,46 @@
+# Jeroo Studio
+
+A Windows desktop app that reads a Jeroo assignment PDF and its `.jev` map,
+works out what is being asked, writes a verified `.jsc` solution, and plays it
+back in an animated simulator. The full specification is
+[`docs/PLAN.md`](docs/PLAN.md).
+
+## Status
+
+| Milestone | State |
+|---|---|
+| M0 Skeleton: Tauri window, Python sidecar, `engine.ping` in the UI | done (screenshot: `docs/img/m0-engine-ping.png`) |
+| M1 `jeroo-core`: `.jev`/`.jsc` parse and write, interpreter, trace, CLI | done |
+| M2 to M11 | not started |
+
+## Layout
+
+```
+crates/jeroo-core   island model, .jev/.jsc formats, parser, interpreter, trace
+crates/jeroo-cli    `jeroo` command-line tool
+src-tauri           desktop shell (Tauri 2) and engine supervisor
+ui                  React + TypeScript + Vite + Tailwind front end
+engine              Python JSON-RPC sidecar
+docs                PLAN, UNVERIFIED, FORMATS, IPC
+```
+
+## Develop
+
+```sh
+# Rust core and CLI
+cargo test -p jeroo-core -p jeroo-cli
+cargo run -p jeroo-cli -- run crates/jeroo-core/tests/fixtures/Maze_Four.jsc crates/jeroo-core/tests/fixtures/MazeFour.jev
+cargo run -p jeroo-cli -- fmt some_file.jsc        # convert to native layout, drop comments
+
+# Python engine
+cd engine && python -m pytest -q
+
+# Desktop app (needs Node 20+, Python 3.12+, Rust stable; WebView2 on Windows)
+cd ui && npm install && cd ..
+cargo install tauri-cli --version "^2" --locked
+cargo tauri dev            # from src-tauri/
+```
+
+In development the app runs the engine with `python -m jeroo_engine` from
+`engine/`. Set `JEROO_ENGINE_CMD` to override, or place a built
+`jeroo-engine.exe` next to the app (see `tools/build_engine.ps1`).

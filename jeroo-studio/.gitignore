@@ -1,0 +1,13 @@
+target/
+node_modules/
+dist/
+__pycache__/
+*.egg-info/
+.venv/
+/corpus/*
+!/corpus/README.md
+!/corpus/expected/
+src-tauri/binaries/*
+!src-tauri/binaries/.gitkeep
+src-tauri/gen/
+*.tsbuildinfo

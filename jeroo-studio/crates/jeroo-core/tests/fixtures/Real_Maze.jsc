@@ -1,0 +1,12 @@
+@PYTHON
+def solve(self):
+    while not self.isFlower(HERE):
+        if not self.isWater(RIGHT):
+            self.turn(RIGHT)
+        elif self.isWater(AHEAD):
+            self.turn(LEFT)
+        if not self.isWater(AHEAD):
+            self.hop()
+@@
+maze = Jeroo(19, 0, EAST)
+maze.solve()

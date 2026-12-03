@@ -1,0 +1,14 @@
+[package]
+name = "jeroo-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Command-line runner over jeroo-core"
+
+[[bin]]
+name = "jeroo"
+path = "src/main.rs"
+
+[dependencies]
+jeroo-core = { path = "../jeroo-core" }
+serde_json.workspace = true

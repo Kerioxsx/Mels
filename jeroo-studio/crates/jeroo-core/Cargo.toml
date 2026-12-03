@@ -1,0 +1,14 @@
+[package]
+name = "jeroo-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Jeroo island model, .jev/.jsc formats, parser and step-limited interpreter"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest = "1"

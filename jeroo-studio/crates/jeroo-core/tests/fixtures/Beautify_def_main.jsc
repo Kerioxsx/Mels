@@ -1,0 +1,31 @@
+# ===== MAIN =====
+def main():
+    left = Jeroo(0, 10, EAST, 13)
+    top = Jeroo(13, 0, SOUTH, 13)
+    right = Jeroo(23, 13, WEST, 13)
+    bottom = Jeroo(10, 23, NORTH, 13)
+    left.solve()
+    top.solve()
+    right.solve()
+    bottom.solve()
+
+# ===== METHODS =====
+def hopPlant(self):
+    self.hop()
+    self.plant()
+
+def plantHalf(self):          # 6 flowers = at most 1/2 of the corner (13)
+    self.hopPlant()
+    self.hopPlant()
+    self.hopPlant()
+    self.hopPlant()
+    self.hopPlant()
+    self.hopPlant()
+
+def solve(self):
+    self.hop(3)
+    self.plantHalf()
+    self.hopPlant()           # corner flower
+    self.turn(LEFT)
+    self.plantHalf()
+    self.hop(4)

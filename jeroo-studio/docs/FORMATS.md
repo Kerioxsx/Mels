@@ -92,7 +92,16 @@ A zip holding one `project.json`:
                 "source_text": "Use only one hop() - ...", "page": 1, "confidence": 0.9, "confirmed": true}],
      "target_tier": 90,
      "rules_from": "3f1c0d2a9b8e7f60",
-     "rules_note": null}
+     "rules_note": null,
+     "figures": [{"page": 2, "index": 0, "role": "start", "caption": "Starting island", "map": "Harvester2a.jev",
+                  "rows": ["...24 rows of . N W F..."], "jeroos": [{"row": 0, "col": 0, "dir": "EAST", "confidence": 0.9}],
+                  "confidence": [[0.95, "..."]], "uncertain": [], "calibrated": true,
+                  "align": {"dr": 1, "dc": 1, "score": 0.158, "margin": 0.305, "ambiguous": false},
+                  "lattice": {"pitch": 14.0, "ox": -0.08, "oy": -0.08, "cols": 26, "rows": 26, "confidence": 0.97},
+                  "bbox": [43.0, 73.0, 302.0, 332.0]}],
+     "examples": [{"page": 2, "index": 0, "r": 4, "c": 7, "cls": "net"}],
+     "figures_from": "a90c55e1d0b2f417",
+     "figures_note": null}
   ],
   "extras": [{"name": "All_In_One/All.jsc", "data": "<base64>", "modified": null}]
 }
@@ -103,3 +112,12 @@ default to empty, so version 1 files from M4 still open. `rules_from` is a
 fingerprint of the PDF the rules were read from; a changed PDF is read
 again (and its rules replaced), an unchanged one is not. The `Rule` shape is
 in IPC.md.
+
+`figures`, `examples`, `figures_from` and `figures_note` were added in M6
+and default to empty. `figures` are the island pictures as last read
+(without their images, which are re-rendered from the PDF when shown).
+`examples` are the user's corrections, in picture-grid coordinates (map
+cell (r, c) is grid cell (r + dr, c + dc)); `cls` is `clear`, `net`,
+`water`, `flower` or `jeroo_N`/`_E`/`_S`/`_W`. `figures_from` fingerprints
+the PDF, the maps and the examples: the pictures are read again only when
+one of them changes.

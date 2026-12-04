@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDashed, CircleX, FileText, Loader2, Map as MapIcon } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleX, FileText, Image as ImageIcon, Loader2, Map as MapIcon } from "lucide-react";
 import { sortedAssignments, useStore } from "../state/store";
 
 /** One tab per assignment, with its verification state, plus the map picker. */
@@ -9,6 +9,7 @@ export default function ProjectBar() {
   const reports = useStore((s) => s.reports);
   const select = useStore((s) => s.select);
   const selectMap = useStore((s) => s.selectMap);
+  const openPictures = useStore((s) => s.setPicturesOpen);
   const list = sortedAssignments(project);
   const current = list.find((a) => a.name === active);
 
@@ -59,6 +60,15 @@ export default function ProjectBar() {
             <span className="chip" title={current.pdf.name}>
               <FileText size={14} aria-hidden /> <span className="truncate">{current.pdf.name}</span>
             </span>
+          )}
+          {current.pdf && (
+            <button type="button" className="chip" onClick={() => openPictures(true)} title="See and correct the island pictures read from the PDF">
+              <ImageIcon size={14} aria-hidden /> Pictures
+              {(() => {
+                const n = (current.figures ?? []).reduce((k, f) => k + f.uncertain.length, 0);
+                return n ? <span className="rule-badge rule-badge-low">{n} to check</span> : null;
+              })()}
+            </button>
           )}
           {current.maps.length > 1 ? (
             <label className="chip">

@@ -41,6 +41,10 @@ five real solutions from `Jeroo_Assignments.zip` on their real maps:
 | U16 | How "uses" are counted for limits like "only one hop()" | Each call site of a method counts that method's uses again (from main); uncalled methods count once; sensors count inside `while`/`if`/`elif` conditions | A graded example where a helper method is called more than once |
 | U17 | Credit tiers | Tier N's rules include every lower tier's ("do everything for 80% plus"); untiered rules always apply; export checks the chosen tier, default the highest | Whether a lab ever lists tiers that are not cumulative |
 | U18 | "Start the loop one time" | No `while` runs inside another loop (directly or through calls) and none is reached from two call sites | A graded example |
+| U19 | Which island picture is the start and which the end | Pictures side by side on one row: left is the starting island, right the ending island; a caption with "start"/"end" overrides | A lab whose pictures are stacked, or captioned differently |
+| U20 | Ground under a Jeroo in a picture | Taken from the matched map (it cannot be seen). A Jeroo in an ending picture often reads below the confidence line (its only examples come from the starting picture) and is shown as "to check" | A lab where a Jeroo ends on a flower or a planted cell |
+| U21 | Jeroo arrow style | Blue arrow, pointing toward its thinner end; any other style must be taught once (then matched by rotation) | Pictures from another Jeroo version or theme |
+| U22 | Picture styles without a `.jev` | Built-in colour rules (course palette), half confidence, everything amber until taught | A lab sheet whose map file is not provided |
 | U13 | What "executed line" means for the 3,000,000 limit | Each statement, and each `if`/`elif`/`while` test, counts 1 | Jeroo's own counter |
 
 ## Notes about the uploaded files

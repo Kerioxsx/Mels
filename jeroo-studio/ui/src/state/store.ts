@@ -2,8 +2,8 @@
 // outside React so animation frames never re-render components.
 import { create } from "zustand";
 import {
-  importFiles, importPaths, parseJsc, runSim, saveProjectFile, verifyAssignment,
-  type Assignment, type Imported, type InFile, type ParseReply, type Project, type Rule, type VerifyReport,
+  importFiles, importPaths, parseJsc, readFigures, runSim, saveProjectFile, verifyAssignment,
+  type Assignment, type Example, type Figure, type Imported, type InFile, type ParseReply, type Project, type Rule, type VerifyReport,
 } from "../lib/api";
 import { b64ToText, saveBytes, textToB64 } from "../lib/files";
 import { Timeline, describe } from "../sim/model";
@@ -46,6 +46,11 @@ type State = {
   toasts: Toast[];
   exportOpen: boolean;
   importing: boolean;
+  picturesOpen: boolean;
+  /** Pictures of the active assignment with images, as last read. */
+  pictures: Figure[] | null;
+  picturesBusy: boolean;
+  picturesError: string | null;
 
   importInFiles: (files: InFile[]) => Promise<void>;
   importDesktopPaths: (paths: string[]) => Promise<void>;
@@ -56,6 +61,13 @@ type State = {
   editRules: (fn: (rules: Rule[]) => Rule[], targetTier?: number | null) => void;
   saveProject: () => Promise<void>;
   setExportOpen: (v: boolean) => void;
+  setPicturesOpen: (v: boolean) => void;
+  /** Read the active assignment's pictures again (with images). */
+  loadPictures: () => Promise<void>;
+  /** Add or replace a taught cell, then read the pictures again. */
+  teachPicture: (ex: Example) => Promise<void>;
+  /** Remove every taught cell of the active assignment. */
+  forgetTeaching: () => Promise<void>;
   toast: (text: string, tone?: Toast["tone"], detail?: string[]) => void;
   dismissToast: (id: number) => void;
 
@@ -118,6 +130,10 @@ export const useStore = create<State>((set, get) => ({
   toasts: [],
   exportOpen: false,
   importing: false,
+  picturesOpen: false,
+  pictures: null,
+  picturesBusy: false,
+  picturesError: null,
 
   setSource: (source) => {
     const { project, active } = get();
@@ -172,6 +188,7 @@ export const useStore = create<State>((set, get) => ({
       playing: false,
       anim: null,
       parse: null,
+      pictures: null,
       announce: `Opened ${name}.`,
     });
     void get().lint();
@@ -226,6 +243,29 @@ export const useStore = create<State>((set, get) => ({
   },
 
   setExportOpen: (exportOpen) => set({ exportOpen }),
+
+  setPicturesOpen: (picturesOpen) => {
+    set({ picturesOpen });
+    if (picturesOpen) void get().loadPictures();
+  },
+
+  loadPictures: async () => {
+    const a = activeAssignment(get());
+    if (!a?.pdf) return set({ pictures: [], picturesError: null });
+    await readPictures(a);
+  },
+
+  teachPicture: async (ex) => {
+    const a = activeAssignment(get());
+    if (!a) return;
+    const same = (e: Example) => e.page === ex.page && e.index === ex.index && e.r === ex.r && e.c === ex.c;
+    await readPictures({ ...a, examples: [...(a.examples ?? []).filter((e) => !same(e)), ex] });
+  },
+
+  forgetTeaching: async () => {
+    const a = activeAssignment(get());
+    if (a) await readPictures({ ...a, examples: [] });
+  },
 
   toast: (text, tone = "info", detail) => {
     const id = ++toastId;
@@ -363,6 +403,29 @@ if (typeof matchMedia !== "undefined") {
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => {
     if (useStore.getState().motionFromSystem) useStore.setState({ motion: e.matches ? "reduced" : "full" });
   });
+}
+
+let picturesSeq = 0;
+/** Read pictures for `a` (which may carry new examples) and store the result. */
+async function readPictures(a: Assignment) {
+  const seq = ++picturesSeq;
+  const st = useStore.getState();
+  useStore.setState({ picturesBusy: true, picturesError: null });
+  try {
+    const r = await readFigures(a, true);
+    if (seq !== picturesSeq) return;
+    const now = useStore.getState();
+    const project = now.project;
+    if (!project) return;
+    const assignments = project.assignments.map((x) => (x.name === a.name ? { ...x, examples: r.assignment.examples, figures: r.assignment.figures, figures_from: r.assignment.figures_from, figures_note: r.assignment.figures_note } : x));
+    useStore.setState({ project: { ...project, assignments }, pictures: r.figures, picturesBusy: false, reports: { ...now.reports, [a.name]: undefined } });
+    void useStore.getState().verifyActive();
+  } catch (e) {
+    if (seq !== picturesSeq) return;
+    const msg = String(e instanceof Error ? e.message : e);
+    useStore.setState({ picturesBusy: false, picturesError: msg });
+    st.toast(`Could not read the pictures: ${msg}`, "bad");
+  }
 }
 
 function applyImported(imp: Imported) {

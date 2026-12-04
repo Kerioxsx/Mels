@@ -22,7 +22,7 @@ jobs:
         with: { workspaces: jeroo-studio }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install pytest pymupdf
+      - run: pip install pytest pymupdf numpy
       - run: cargo fmt --all --check
       - run: cargo clippy -p jeroo-core -p jeroo-io -p jeroo-cli --all-targets -- -D warnings
       - run: cargo test -p jeroo-core -p jeroo-io -p jeroo-cli
@@ -46,6 +46,7 @@ jobs:
           node tests/ui_smoke.cjs
           node tests/ui_projects.cjs
           node tests/ui_rules.cjs
+          node tests/ui_pictures.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -67,7 +68,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci && npm run build
         working-directory: jeroo-studio/ui
-      - run: pip install pytest pymupdf && python -m pytest -q
+      - run: pip install pytest pymupdf numpy && python -m pytest -q
         working-directory: jeroo-studio/engine
       - run: cargo test --workspace
       - name: differential test (2k cases, Windows line endings and encoding)

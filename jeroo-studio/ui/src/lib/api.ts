@@ -124,7 +124,34 @@ export type Assignment = {
   target_tier?: number | null;
   rules_from?: string | null;
   rules_note?: string | null;
+  figures?: Figure[];
+  examples?: Example[];
+  figures_from?: string | null;
+  figures_note?: string | null;
 };
+/** An island picture read from the lab PDF (M6). */
+export type Figure = {
+  page: number;
+  index: number;
+  role: "start" | "end" | "unknown";
+  caption: string;
+  map: string | null;
+  rows: string[];
+  jeroos: { row: number; col: number; dir: Dir; confidence: number }[];
+  confidence: number[][];
+  uncertain: [number, number][];
+  calibrated: boolean;
+  /** Map cell (r, c) is picture cell (r + dr, c + dc). */
+  align: { dr: number; dc: number; score: number; margin: number; ambiguous: boolean };
+  /** Grid in image pixels. */
+  lattice: { pitch: number; ox: number; oy: number; cols: number; rows: number; confidence: number };
+  bbox: number[];
+  /** base64 PNG; sent to the UI, never stored. */
+  image?: string;
+};
+export type PicClass = "clear" | "net" | "water" | "flower" | "jeroo_N" | "jeroo_E" | "jeroo_S" | "jeroo_W";
+/** A taught cell, in picture-grid coordinates. */
+export type Example = { page: number; index: number; r: number; c: number; cls: PicClass };
 export type Project = { format: string; version: number; assignments: Assignment[]; extras: FileEntry[] };
 export type InFile = { name: string; data: string };
 export type Imported = { project: Project; notes: string[] };
@@ -147,6 +174,8 @@ export const exportZip = (project: Project, force: boolean) =>
   projectCall<{ plan: ExportPlan; forced: boolean; zip: string | null }>("export_zip", { project, force });
 export const exportJsc = (assignment: Assignment, force: boolean) =>
   projectCall<{ report: VerifyReport; text: string | null }>("export_jsc", { assignment, force });
+export const readFigures = (assignment: Assignment, images = true) =>
+  projectCall<{ assignment: Assignment; figures: Figure[] }>("read_figures", { assignment, images });
 export const saveProjectFile = (project: Project) => projectCall<{ data: string }>("save_project", { project });
 /** Desktop only: read dropped or picked paths (files and folders). */
 export const importPaths = (project: Project | null, paths: string[]) => invoke<Imported>("import_paths", { project, paths });

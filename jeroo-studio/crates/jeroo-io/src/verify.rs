@@ -390,7 +390,7 @@ pub fn verify_assignment(a: &Assignment, cc: &dyn CrossCheck) -> VerifyReport {
         "goal",
         Status::Skip,
         "Goal not checked",
-        Some("Reading the goal from the island pictures arrives with M6 and M7.".into()),
+        Some("Building the goal from the island pictures arrives with M7.".into()),
     ));
     VerifyReport::finish(&a.name, checks, counts)
 }

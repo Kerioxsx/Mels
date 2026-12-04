@@ -6,6 +6,7 @@ import Inspector from "../components/Inspector";
 import ProjectBar from "../components/ProjectBar";
 import DropZone from "../components/DropZone";
 import ExportSheet from "../components/ExportSheet";
+import PicturesSheet from "../components/PicturesSheet";
 import Toasts from "../components/Toasts";
 import JerooEditor from "../editor/JerooEditor";
 import { useStore } from "../state/store";
@@ -38,7 +39,7 @@ export default function App() {
         else document.querySelector<HTMLButtonElement>('button[title^="Open files"]')?.click();
         return;
       }
-      if (st.exportOpen) return;
+      if (st.exportOpen || st.picturesOpen) return;
       const el = e.target as HTMLElement;
       if (el.closest(".cm-editor") || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -83,6 +84,7 @@ export default function App() {
       </main>
       <DropZone />
       <ExportSheet />
+      <PicturesSheet />
       <Toasts />
       <div id="announcer" className="sr-only" aria-live="polite" role="status">
         {s.announce}

@@ -108,9 +108,45 @@ Each call of a method counts that method's uses again, starting from main;
 a method main never calls counts once; a method that calls itself makes the
 count fail. Sensors are counted in `while` and `if`/`elif` conditions.
 
+### `vision.read`
+
+Params `{data: base64 PDF, maps: {file name: .jev text}, examples?:
+[Example], images?: true}`. Result `{figures: [Figure], notes: [string]}`
+(the `Figure` and `Example` shapes are in FORMATS.md; `image` is a base64
+PNG, present when `images` is true). Missing numpy or PyMuPDF is `-32603`
+with an install hint; a bad example is `-32602`.
+
+How a picture is read:
+
+1. **Pictures.** Images on the page at least 90 pt wide and roughly
+   square. Pictures side by side on one row are a pair: left is the
+   starting island, right the ending island (see U19).
+2. **Grid.** Water (the colour of the picture's outer ring, else blue) and
+   nets (reddish pixels) mark tile edges. The pitch is the smallest whose
+   comb of lines lines up best with those edges, `R(P) = |mean
+   exp(2 pi i x / P)|`, no finer than a 24.5th of the land.
+3. **Map.** The starting picture is laid over every map of the assignment
+   at every offset; the map and offset where cells of one tile look most
+   alike win (`align.score`; `ambiguous` when the runner-up is within 0.01).
+4. **Tile looks.** Learned from that picture and map (thumbnail plus colour
+   histogram per cell, nearest neighbour). Cells that look like no tile are
+   Jeroos (at most 4). Without a map, built-in colour rules are used and
+   confidence is halved. A second pass also learns from the picture's own
+   cells (never a cell from itself), so an ending picture printed a little
+   differently still reads cleanly.
+5. **Jeroo direction.** The arrow is the largest saturated blue blob; it
+   points to its thinner end. Once a Jeroo with a direction is taught, its
+   look is matched by rotation instead.
+6. **Taught examples** (user corrections) win over map-learned looks (which
+   carry a 0.05 distance penalty once anything is taught) and colour rules
+   (0.3). The taught cell itself always reads as taught.
+
+`confidence` per cell is the margin between the nearest and second nearest
+tile, `(d2 - d1) / d2`; cells under 0.35 are `uncertain`.
+
 ## Planned
 
-`pdf.analyze`, `figures.read`, `tiles.calibrate`,
+`pdf.analyze`, `tiles.calibrate`,
 `plan.solve`, `verify.run`, `llm.assist`, `job.cancel`, and the `progress`
 notification, as specified in PLAN.md §6. Each gets a full JSON Schema here
 when its milestone lands.
@@ -140,6 +176,7 @@ command, `project_api {cmd, args}`). File bytes are base64.
 | `export_jsc` | `{assignment, force?}` | `{report, text: string \| null}` |
 | `save_project` | `{project}` | `{data: base64}` (a `.jstudio` file) |
 | `read_rules` | `{project}` | `{project, notes}`: reads rules from each PDF not read yet (also done by `import_files`) |
+| `read_figures` | `{assignment, images?}` | `{assignment, figures}`: reads the island pictures with the assignment's `examples` applied; `assignment` comes back with `figures` (no images) and `figures_from` updated. `import_files` reads pictures for each assignment whose PDF, maps or examples changed. |
 
 Desktop only: `import_paths {project?, paths}` reads files and folders
 (recursively, skipping hidden entries) and imports them; `write_file
@@ -158,8 +195,10 @@ assignment's `target_tier`, default the highest tier listed; untiered rules
 always apply) is a check `rule:<id>`. An unconfirmed rule fails ("Confirm
 rule: ..."), so every rule read from a PDF must be confirmed, edited or
 deleted before export. A confirmed rule passes or fails by the table above.
-Rules above the target tier are `skip`. The goal check is skipped until
-goals are read from the pictures (M6, M7). Extra `.jsc` files
+Rules above the target tier are `skip`. Pictures (M6) are a `pictures`
+check that is `pass`, or `warn` when a cell is uncertain, the map match is
+ambiguous or the tiles were read without a map; it never blocks export.
+The goal check is skipped until goals are built from the pictures (M7). Extra `.jsc` files
 must compile. "Export anyway" writes the same files and returns
 `forced: true`.
 

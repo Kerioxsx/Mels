@@ -228,6 +228,13 @@ warning, not a failure. Jeroos are compared as a set (any Jeroo may end on
 any end pose); `dir: null` means any facing. `source: "user"` goals are kept
 when the pictures are read again.
 
+Each candidate's `eval` is `{goal_ok, tier, all_rules, problems, lines,
+variants}`. `variants` is `[ok, of]`: how many changed maps (the same map
+with a random half of the flowers the goal picks, same goal) it also meets
+the goal on, or null when the goal gives no such maps (a maze route).
+Candidates are ranked by goal, every rule, credit tier, variants, then
+fewest lines.
+
 `solve` plans a program from the goals and the rules (every rule is planned
 for as if confirmed) with `jeroo-plan`, then runs the best one through
 `verify_assignment`, so both simulators check it. `code` is the exported

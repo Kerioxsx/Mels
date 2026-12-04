@@ -389,7 +389,19 @@ All deterministic, explainable, and always re-verified.
 > row-sweeping strategies whose `while`/`if` conditions are learned from
 > the run, plus a bounded search over small loop bodies when no strategy
 > fits. Every candidate is run for real and ranked by: meets the goal on
-> every map, passes every rule, highest credit tier, fewest lines.
+> every map, passes every rule, highest credit tier, works on the changed
+> maps, fewest lines.
+>
+> **As built (M8):** code shaping is `crates/jeroo-plan/src/shape.rs`.
+> Each Jeroo calls one entry method (Jeroos with the same route share it);
+> repeats become methods (a repeated unit, `a b a b`, becomes two calls of
+> `a b`); with `while` allowed or required, runs of one statement become
+> `while` loops whose condition is learned from the sensor readings before
+> each repeat and after the last; "use an if" wraps a statement in a test
+> that holds every time it runs; methods over the line limit are cut into
+> parts. Method names come from what they do (`hopPlant`, `hopPlantFive`,
+> `turnAround`, `solvePart1`). Variant maps exist for goals that pick
+> flowers (see UNVERIFIED.md U24).
 
 **Graph search (`graph.py`).** State `(row, col, dir)`. Moves: hop, turn left, turn right. BFS gives shortest instruction count; A* with Manhattan heuristic for speed. Obstacles: nets, water, off-island, and the final or current cells of other Jeroos as the schedule dictates. Output: raw step list, then run-length collapse into `hop(n)`.
 

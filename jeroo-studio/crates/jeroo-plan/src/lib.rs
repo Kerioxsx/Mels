@@ -17,6 +17,7 @@ pub mod eval;
 pub mod learn;
 pub mod react;
 pub mod search;
+pub mod shape;
 pub mod strategy;
 pub mod world;
 
@@ -137,16 +138,40 @@ fn method_name(rules: &[Rule]) -> Option<String> {
         .and_then(|r| r.value.as_str().map(String::from))
 }
 
-fn ctor(var: &str, s: &jeroo_core::goal::StartPose, flowers: i64) -> String {
-    if flowers > 0 {
-        format!(
-            "{var} = Jeroo({}, {}, {}, {flowers})",
-            s.row,
-            s.col,
-            s.dir.name()
-        )
-    } else {
-        format!("{var} = Jeroo({}, {}, {})", s.row, s.col, s.dir.name())
+/// What the rules ask of the code's shape.
+fn style(rules: &[Rule], entry: &str) -> shape::Style {
+    let max = |kind: &str| {
+        rules
+            .iter()
+            .filter(|r| r.kind == kind)
+            .filter_map(|r| r.value.get("max")?.as_u64())
+            .min()
+            .map(|m| m as usize)
+    };
+    let construct = |kind: &str, what: &str| {
+        rules
+            .iter()
+            .any(|r| r.kind == kind && r.value.as_str() == Some(what))
+    };
+    let uses_max = |what: &str| {
+        rules.iter().any(|r| {
+            r.kind == "max_uses"
+                && r.value.get("item").and_then(|v| v.as_str()) == Some(what)
+                && r.value.get("max").and_then(|v| v.as_u64()) == Some(0)
+        })
+    };
+    let budget = atom_budget(rules);
+    shape::Style {
+        entry: entry.to_string(),
+        max_main: max("max_lines_main"),
+        max_method: max("max_lines_method"),
+        need_while: construct("require_construct", "while"),
+        need_if: construct("require_construct", "if"),
+        no_while: construct("ban_construct", "while") || uses_max("while"),
+        no_if: construct("ban_construct", "if") || uses_max("if"),
+        banned_atoms: (0..ATOMS.len())
+            .filter(|&a| budget[a] == Some(0))
+            .fold(0, |m, a| m | (1 << a)),
     }
 }
 
@@ -208,10 +233,14 @@ pub fn solve(p: &Problem) -> Solution {
     let name = method_name(&p.rules).unwrap_or_else(|| "solve".into());
     let mut cands: Vec<Candidate> = Vec::new();
     let mut tried = 0;
-    let top = |c: &Candidate| c.eval.goal_ok && c.eval.all_rules;
+    // Done: meets the goal and every rule, and works on every changed map.
+    let top = |c: &Candidate| {
+        c.eval.goal_ok && c.eval.all_rules && c.eval.variants.is_none_or(|(ok, n)| ok == n)
+    };
 
-    // 1. Direct routes.
-    let mut codes = Vec::new();
+    // 1. Direct routes, shaped to the rules (methods, line limits, loops).
+    let style = style(&p.rules, &name);
+    let mut codes: Vec<Vec<(String, &'static str)>> = Vec::new();
     for m in &with_goal {
         let g = m.goal.unwrap();
         let mp: Vec<Pos> = must_pick
@@ -220,7 +249,7 @@ pub fn solve(p: &Problem) -> Solution {
             .filter(|&q| m.island.get(q) == Cell::Flower)
             .collect();
         match direct::plan_map(m.island, g, &mp, &must_plant) {
-            Some((plan, order)) => codes.push(direct_code(g, &plan, &order, &name)),
+            Some((plan, order)) => codes.push(shape::programs(g, m.island, &plan, &order, &style)),
             None => {
                 notes.push(format!("{}: no direct route reaches every task.", m.name));
                 codes.clear();
@@ -229,15 +258,16 @@ pub fn solve(p: &Problem) -> Solution {
         }
     }
     let same_everywhere = codes.windows(2).all(|w| w[0] == w[1]);
-    for code in codes
+    for (code, how) in codes
         .iter()
         .take(if same_everywhere { 1 } else { codes.len() })
+        .flatten()
     {
         tried += 1;
         let eval = evaluate(code, &maps, &p.rules);
         cands.push(Candidate {
             code: code.clone(),
-            how: "direct route".into(),
+            how: how.to_string(),
             eval,
         });
     }
@@ -401,50 +431,7 @@ fn loop_code(lp: &react::LoopPlan, name: &str, s0: &jeroo_core::goal::StartPose)
             .map(|l| format!("    {l}")),
     );
     lines.push("@@".into());
-    lines.push(ctor("jeroo", s0, s0.flowers.unwrap_or(0)));
+    lines.push(shape::ctor("jeroo", s0, s0.flowers.unwrap_or(0)));
     lines.push(format!("jeroo.{name}()"));
     lines.join("\n") + "\n"
-}
-
-/// Write a direct plan as a program: repeats become methods; one Jeroo's
-/// actions go in a method named `name`.
-fn direct_code(g: &MapGoal, plan: &direct::Plan, order: &[usize], name: &str) -> String {
-    let seqs: Vec<Vec<direct::Tok>> = plan.iter().map(|(_, a)| direct::tokens(a)).collect();
-    let (seqs, methods) = direct::extract_methods(seqs, 8);
-    let names = direct::method_names(&methods, &[name.to_string()]);
-    let single = g.start.len() == 1;
-    let mut out = vec!["@PYTHON".to_string()];
-    for (m, n) in methods.iter().zip(&names) {
-        out.push(format!("def {n}(self):"));
-        out.extend(m.iter().map(|t| format!("    self.{}", t.code(&names))));
-    }
-    if single && seqs[0].len() > 1 {
-        out.push(format!("def {name}(self):"));
-        out.extend(
-            seqs[0]
-                .iter()
-                .map(|t| format!("    self.{}", t.code(&names))),
-        );
-    }
-    out.push("@@".into());
-    let vars: Vec<String> = if single {
-        vec!["jeroo".into()]
-    } else {
-        (1..=g.start.len()).map(|i| format!("jeroo{i}")).collect()
-    };
-    for (j, s) in g.start.iter().enumerate() {
-        out.push(ctor(&vars[j], s, plan[j].0));
-    }
-    if single && seqs[0].len() > 1 {
-        out.push(format!("jeroo.{name}()"));
-    } else {
-        for &j in order {
-            out.extend(
-                seqs[j]
-                    .iter()
-                    .map(|t| format!("{}.{}", vars[j], t.code(&names))),
-            );
-        }
-    }
-    out.join("\n") + "\n"
 }

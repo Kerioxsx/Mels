@@ -19,15 +19,22 @@ pub struct Eval {
     pub problems: Vec<String>,
     /// Statement lines in the program.
     pub lines: usize,
+    /// Changed maps it also meets the goal on, of how many (only for
+    /// goals that say what to do with every flower; see [`variant_maps`]).
+    pub variants: Option<(usize, usize)>,
 }
 
 impl Eval {
     /// Bigger is better.
-    pub fn key(&self) -> (bool, bool, u32, i64) {
+    pub fn key(&self) -> (bool, bool, u32, u32, i64) {
+        let robust = self
+            .variants
+            .map_or(0, |(ok, n)| (ok * 100 / n.max(1)) as u32);
         (
             self.goal_ok,
             self.all_rules,
             self.tier.unwrap_or(0),
+            robust,
             -(self.lines as i64),
         )
     }
@@ -48,6 +55,7 @@ pub fn evaluate(code: &str, maps: &[Map], rules: &[Rule]) -> Eval {
         all_rules: false,
         problems: vec![why],
         lines: 0,
+        variants: None,
     };
     let prog = match jsc::read(code) {
         Ok(p) => p,
@@ -125,11 +133,74 @@ pub fn evaluate(code: &str, maps: &[Map], rules: &[Rule]) -> Eval {
     tiers.dedup();
     let passes = |t: Option<u32>| !fails.iter().any(|r| applies(r, t));
     let tier = tiers.iter().rev().copied().find(|&t| passes(Some(t)));
+    let variants = if goal_ok {
+        variant_score(&prog, maps, opts)
+    } else {
+        None
+    };
     Eval {
         goal_ok,
         tier,
         all_rules: fails.is_empty(),
         problems,
         lines,
+        variants,
     }
+}
+
+/// How many variant maps the program meets the goal on.
+fn variant_score(
+    prog: &jeroo_core::ast::Program,
+    maps: &[Map],
+    opts: RunOptions,
+) -> Option<(usize, usize)> {
+    let mut ok = 0;
+    let mut n = 0;
+    for m in maps {
+        let Some(g) = m.goal else { continue };
+        for (isl, vg) in variant_maps(m.island, g) {
+            n += 1;
+            let r = run(prog, &isl, opts);
+            if r.ok() && r.warnings.is_empty() && goal::check(&vg, &r).iter().all(|x| x.unsure) {
+                ok += 1;
+            }
+        }
+    }
+    (n > 0).then_some((ok, n))
+}
+
+/// Changed copies of a map with the goal they imply, for goals where that
+/// is clear: when the goal picks flowers (some flowers of the map are gone
+/// at the end), each copy keeps a random half of those flowers and the goal
+/// stays the same (they are picked too). Other goals (routes through a
+/// maze) get no variants: a changed maze has no known goal.
+pub fn variant_maps(island: &Island, g: &MapGoal) -> Vec<(Island, MapGoal)> {
+    let start = island.positions(Cell::Flower);
+    let kept: std::collections::BTreeSet<[i32; 2]> = g.flowers.iter().copied().collect();
+    let picked: Vec<(i32, i32)> = start
+        .iter()
+        .map(|&(r, c)| (r as i32, c as i32))
+        .filter(|&(r, c)| !kept.contains(&[r, c]))
+        .collect();
+    if picked.len() < 2 {
+        return vec![];
+    }
+    let mut seed: u64 = 0x9e37_79b9_7f4a_7c15;
+    let mut next = move || {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 33) as u32
+    };
+    let mut out = Vec::new();
+    for _ in 0..8 {
+        let mut isl = island.clone();
+        for &q in &picked {
+            if next() % 2 == 0 {
+                isl.set(q, Cell::Clear);
+            }
+        }
+        out.push((isl, g.clone()));
+    }
+    out
 }

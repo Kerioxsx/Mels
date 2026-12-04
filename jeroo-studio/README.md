@@ -17,7 +17,8 @@ back in an animated simulator. The full specification is
 | M5 Rules engine | done: rules read from the PDF text (OCR for scanned pages), 100% exact on the 5 labeled corpus PDFs (31 of 31 rules, tiers and pages included; target 95%); rules gate the export and show as review chips |
 | M6 Vision | done: island pictures found, gridded and matched to their map; 100% of 6,912 cells right on the 12 corpus pictures (target 99%); every picture matched to the right `.jev`; corrections are taught and every picture read again (teach reaches 100% on an unfamiliar palette in 4 clicks). Screenshots: `docs/img/m6-1-pictures.png`, `m6-2-correct-a-cell.png` |
 | M7 Goal and planner v1 | done: goals built from the start/end pictures; a `goal:<map>` check per map (the four course solutions meet their pictures); **Solve** plans code from the goal and rules and both simulators check it: all four corpus labs solved from their PDFs alone (Maze_Four 100%, Real_Maze and Super_Maze every rule, Harvester 90%, the same as the course solution; 100% looks impossible, see UNVERIFIED.md). `jeroo solve` does the same from the command line. Screenshot: `docs/img/m7-1-solve.png` |
-| M8 to M11 | not started |
+| M8 Planner v2 | done: code shaped to the rules: entry methods shared between Jeroos, repeats pulled into named methods, line limits for main and every method met by splitting, `while` loops and `if` tests with conditions learned from the route when a lab requires them, bans respected. Beautify (4 Jeroos, 52 flowers) solves with no loops and 4-line methods, with a required `while`, and with a required `if`; an impossible main limit is reported, never faked. Flower-picking goals are also checked on changed maps, and code that works on them ranks first (Harvester's loop: 16 of 16) |
+| M9 to M11 | not started |
 
 ## Layout
 

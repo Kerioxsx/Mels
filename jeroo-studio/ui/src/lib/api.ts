@@ -142,7 +142,15 @@ export type MapGoal = {
   source: string;
   confidence: number;
 };
-export type PlanEval = { goal_ok: boolean; tier: number | null; all_rules: boolean; problems: string[]; lines: number };
+export type PlanEval = {
+  goal_ok: boolean;
+  tier: number | null;
+  all_rules: boolean;
+  problems: string[];
+  lines: number;
+  /** Changed maps (flowers moved) it also meets the goal on: [ok, of]. */
+  variants: [number, number] | null;
+};
 export type PlanCandidate = { code: string; how: string; eval: PlanEval };
 /** Reply of `solve`: the planned program and the export gate's report on it. */
 export type Solved = {

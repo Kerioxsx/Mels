@@ -53,6 +53,7 @@ export default function SolvePanel() {
           </p>
           <p className="text-xs text-[var(--text-dim)]">
             Made by: {best.how}. {best.eval.lines} lines.
+            {best.eval.variants && ` Also meets the goal on ${best.eval.variants[0]} of ${best.eval.variants[1]} maps with the flowers moved.`}
             {r.to_confirm > 0 && ` ${r.to_confirm} rule${r.to_confirm === 1 ? "" : "s"} from the PDF still need confirming.`}
           </p>
           <pre className="solve-code mono" tabIndex={0} aria-label="Planned code">

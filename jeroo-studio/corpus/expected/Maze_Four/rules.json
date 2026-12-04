@@ -1,0 +1,70 @@
+{
+ "pdf": "Jeroo_Assignments.zip:Maze_Four/05b.Maze_Four_2.pdf",
+ "rules": [
+  {
+   "kind": "map_files",
+   "value": [
+    "MazeFour.jev"
+   ],
+   "tier": null,
+   "page": 1
+  },
+  {
+   "kind": "single_loop_entry",
+   "value": null,
+   "tier": 90,
+   "page": 1
+  },
+  {
+   "kind": "max_uses",
+   "value": {
+    "item": "while",
+    "max": 1
+   },
+   "tier": 90,
+   "page": 1
+  },
+  {
+   "kind": "start_end_positions",
+   "value": null,
+   "tier": 90,
+   "page": 1
+  },
+  {
+   "kind": "stop_at_end",
+   "value": null,
+   "tier": 90,
+   "page": 1
+  },
+  {
+   "kind": "max_uses",
+   "value": {
+    "item": "if",
+    "max": 1
+   },
+   "tier": 100,
+   "page": 1
+  },
+  {
+   "kind": "ban_construct",
+   "value": "elif",
+   "tier": 100,
+   "page": 1
+  },
+  {
+   "kind": "ban_construct",
+   "value": "else",
+   "tier": 100,
+   "page": 1
+  },
+  {
+   "kind": "max_uses",
+   "value": {
+    "item": "hop()",
+    "max": 1
+   },
+   "tier": 100,
+   "page": 1
+  }
+ ]
+}

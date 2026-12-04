@@ -46,7 +46,7 @@ def test_subprocess_roundtrip():
         capture_output=True, text=True, cwd=ENGINE_DIR, timeout=30,
     )
     assert p.returncode == 0, p.stderr
-    assert json.loads(p.stdout)["result"]["capabilities"] == ["ping", "sim.run"]
+    assert json.loads(p.stdout)["result"]["capabilities"][:2] == ["ping", "sim.run"]
 
 
 def test_sim_run():
@@ -57,3 +57,32 @@ def test_sim_run():
     assert res["jeroos"][0]["col"] == 1
     assert "compile_error" in call({"jsonrpc": "2.0", "id": 10, "method": "sim.run", "params": {"code": "@@\nx.hop()\n", "map": rows}})["result"]
     assert call({"jsonrpc": "2.0", "id": 11, "method": "sim.run", "params": {"code": 1}})["error"]["code"] == -32602
+
+
+def test_rules_rpc():
+    r = call({"jsonrpc": "2.0", "id": 9, "method": "rules.extract", "params": {"text": "To get 90% credit\n●\nUse only one hop()\n"}})
+    rule = r["result"]["rules"][0]
+    assert (rule["kind"], rule["value"], rule["tier"], rule["confirmed"]) == ("max_uses", {"item": "hop()", "max": 1}, 90, False)
+    bad = call({"jsonrpc": "2.0", "id": 10, "method": "rules.extract", "params": {"text": 3}})
+    assert bad["error"]["code"] == -32602
+    nb64 = call({"jsonrpc": "2.0", "id": 11, "method": "pdf.rules", "params": {"data": "!!"}})
+    assert nb64["error"]["code"] == -32602
+
+
+def test_pdf_rules_rpc():
+    import base64
+
+    try:
+        import pymupdf
+    except ImportError:
+        import pytest
+
+        pytest.skip("pymupdf not installed")
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), "Island file Test.jev")
+    page.insert_text((72, 100), "You may not use a while loop.")
+    data = base64.b64encode(doc.tobytes()).decode()
+    r = call({"jsonrpc": "2.0", "id": 12, "method": "pdf.rules", "params": {"data": data}})["result"]
+    assert [x["kind"] for x in r["rules"]] == ["map_files", "ban_construct"]
+    assert r["pages"][0]["source"] == "native"

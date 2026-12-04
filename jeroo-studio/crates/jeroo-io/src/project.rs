@@ -8,6 +8,7 @@
 
 use base64::Engine as _;
 use jeroo_core::names::{assignment_name, strip_upload_prefix};
+use jeroo_core::rules::Rule;
 use jeroo_core::{jev, jsc};
 use serde::{Deserialize, Serialize};
 
@@ -50,13 +51,27 @@ impl FileEntry {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Assignment {
     /// Folder name in the zip, e.g. `Real_Maze`.
     pub name: String,
     pub pdf: Option<FileEntry>,
     pub maps: Vec<FileEntry>,
     pub code: Option<FileEntry>,
+    /// Rules read from the PDF (or added by the user). Each must be
+    /// confirmed before export.
+    #[serde(default)]
+    pub rules: Vec<Rule>,
+    /// Credit tier to aim for; `None` means the highest tier listed.
+    #[serde(default)]
+    pub target_tier: Option<u32>,
+    /// Fingerprint of the PDF the rules were read from, so a changed PDF
+    /// is read again and an unchanged one is not.
+    #[serde(default)]
+    pub rules_from: Option<String>,
+    /// Why the PDF could not be read, if it could not.
+    #[serde(default)]
+    pub rules_note: Option<String>,
 }
 
 impl Assignment {
@@ -66,6 +81,10 @@ impl Assignment {
             pdf: None,
             maps: vec![],
             code: None,
+            rules: vec![],
+            target_tier: None,
+            rules_from: None,
+            rules_note: None,
         }
     }
 
@@ -75,7 +94,7 @@ impl Assignment {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Project {
     pub format: String,
     pub version: u32,
@@ -331,6 +350,16 @@ mod b64 {
             .decode(s.as_bytes())
             .map_err(serde::de::Error::custom)
     }
+}
+
+/// Stable fingerprint of a file's bytes (FNV-1a, 64-bit, hex).
+pub fn fingerprint(data: &[u8]) -> String {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in data {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("{h:016x}")
 }
 
 #[cfg(test)]

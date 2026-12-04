@@ -12,6 +12,7 @@ pub mod jsc;
 pub mod lexer;
 pub mod names;
 pub mod parser;
+pub mod rules;
 pub mod trace;
 
 pub use error::{CompileError, Span};

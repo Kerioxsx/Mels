@@ -28,7 +28,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .normalize import Item, items_from_pages
+from .normalize import Item, items_from_pages, sentences
 from .numbers import NUM, to_int
 
 CONSTRUCTS = ("while", "if", "elif", "else")
@@ -122,6 +122,8 @@ def _limits(text: str) -> list[tuple[str, Any]]:
         if lm:
             lead = (lm.group("lead") or "").lower()
             n = to_int(lm.group("num"))
+            if lm.group("num").lower() in ("a", "an") and not lead:
+                continue  # "used in a while" is prose, not a count
             if lead == "more than":
                 continue  # "counts as using more than one hop()" is commentary
             if lead == "at least":
@@ -265,12 +267,15 @@ def extract_items(items: list[Item]) -> dict:
         if it.level == 0:
             tier = None
         is_bullet = it.level > 0
-        found = rules_in(it.text)
-        for kind, value in found:
-            conf = 0.9 if is_bullet else 0.75
-            if kind == "map_files":
-                conf = 0.95
-            add(kind, value, it, conf)
+        # Bullets are read whole; paragraphs sentence by sentence so each
+        # rule quotes only its own sentence.
+        parts = [it] if is_bullet else [Item(s, it.page, 0) for s in sentences(it.text)]
+        found = []
+        for part in parts:
+            for kind, value in rules_in(part.text):
+                found.append(kind)
+                conf = 0.95 if kind == "map_files" else 0.9 if is_bullet else 0.75
+                add(kind, value, part, conf)
         if not found and is_bullet and TRIGGER.search(it.text):
             add("custom", None, it, 0.3)
             uncertain.append({"text": it.text, "page": it.page, "reason": "reads like a rule but matched no pattern"})

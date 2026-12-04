@@ -22,6 +22,10 @@ _TRANS = str.maketrans({
 })
 
 
+# A wrapped line fills most of the text width; shorter lines end a paragraph.
+SHORT_LINE = 60
+
+
 @dataclass
 class Item:
     text: str
@@ -44,6 +48,7 @@ def items_from_pages(pages: list[str]) -> list[Item]:
         lines = [clean_line(l) for l in raw.splitlines()]
         pending_level: int | None = None
         cur: Item | None = None
+        last_len = 0  # length of the last physical line added to `cur`
 
         def flush() -> None:
             nonlocal cur
@@ -78,11 +83,15 @@ def items_from_pages(pages: list[str]) -> list[Item]:
                 cur = Item(line, pno, 0)
             elif cur.text.endswith("-") and not cur.text.endswith(" -"):
                 cur.text = cur.text[:-1] + line  # hyphenated word
+            elif last_len < SHORT_LINE and line[:1].isupper():
+                flush()  # a short line (caption, heading) is not a wrapped one
+                cur = Item(line, pno, 0)
             elif not _ends_sentence(cur.text) or line[:1].islower() or cur.level > 0:
                 cur.text = f"{cur.text} {line}"  # soft line break
             else:
                 flush()
                 cur = Item(line, pno, 0)
+            last_len = len(line)
         flush()
     return [Item(re.sub(r"\s+", " ", i.text).strip(), i.page, i.level) for i in out]
 

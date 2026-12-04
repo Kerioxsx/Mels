@@ -2,6 +2,7 @@ import { CircleCheck, CircleX, Flower2, Hourglass, TriangleAlert } from "lucide-
 import { activeAssignment, useStore } from "../state/store";
 import { CRASH_TEXT, WARN_TEXT, type Outcome } from "../lib/api";
 import { describe } from "../sim/model";
+import RulesPanel from "./RulesPanel";
 
 const ARROW = { NORTH: "↑", EAST: "→", SOUTH: "↓", WEST: "←" } as const;
 
@@ -72,6 +73,8 @@ export default function Inspector() {
         </details>
       )}
 
+      <RulesPanel />
+
       {assignment && (
         <section className="checks" aria-label={`Checks for ${assignment.name}`}>
           <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-dim)]">
@@ -80,7 +83,7 @@ export default function Inspector() {
           {report && report !== "checking" ? (
             <ul>
               {report.checks
-                .filter((c) => c.status !== "pass" || c.id.startsWith("run:"))
+                .filter((c) => !c.id.startsWith("rule:") && (c.status !== "pass" || c.id.startsWith("run:")))
                 .map((c) => (
                   <li key={c.id} className={`mini-check mini-${c.status}`}>
                     <span aria-hidden>{{ pass: "✓", warn: "!", fail: "✗", skip: "–" }[c.status]}</span>

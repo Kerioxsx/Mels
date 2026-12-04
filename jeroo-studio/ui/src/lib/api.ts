@@ -105,7 +105,26 @@ export const WARN_TEXT: Record<WarnKind, string> = {
 
 export type Stamp = { year: number; month: number; day: number; hour: number; minute: number; second: number };
 export type FileEntry = { name: string; data: string; modified?: Stamp | null };
-export type Assignment = { name: string; pdf: FileEntry | null; maps: FileEntry[]; code: FileEntry | null };
+export type Rule = {
+  id: string;
+  kind: string;
+  value: unknown;
+  tier: number | null;
+  source_text: string;
+  page: number | null;
+  confidence: number;
+  confirmed: boolean;
+};
+export type Assignment = {
+  name: string;
+  pdf: FileEntry | null;
+  maps: FileEntry[];
+  code: FileEntry | null;
+  rules?: Rule[];
+  target_tier?: number | null;
+  rules_from?: string | null;
+  rules_note?: string | null;
+};
 export type Project = { format: string; version: number; assignments: Assignment[]; extras: FileEntry[] };
 export type InFile = { name: string; data: string };
 export type Imported = { project: Project; notes: string[] };

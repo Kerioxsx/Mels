@@ -8,7 +8,9 @@ use crate::engine::{Engine, EngineError};
 use crate::project::{Assignment, Project};
 use crate::zipio::{export_code, export_items, write_zip, ExportItem};
 use jeroo_core::api::{envelope, stmt_lines};
-use jeroo_core::interp::RunOptions;
+use jeroo_core::interp::{run, RunOptions, RunResult};
+use jeroo_core::island::{Cell, Island};
+use jeroo_core::rules::{applies, check_static, describe, top_tier, Rule, RuleOutcome};
 use jeroo_core::trace::{CrashCause, WarnKind};
 use jeroo_core::{jev, jsc};
 use serde::Serialize;
@@ -20,6 +22,11 @@ use std::time::Duration;
 pub trait CrossCheck {
     /// Same envelope as `jeroo_core::api::envelope`.
     fn sim_run(&self, code: &str, map: &str, opts: RunOptions) -> Result<Value, String>;
+
+    /// Text and rules of a lab PDF (engine `pdf.rules`).
+    fn pdf_rules(&self, _pdf: &[u8]) -> Result<Value, String> {
+        Err("the Python engine is not available".into())
+    }
 }
 
 impl CrossCheck for Engine {
@@ -31,6 +38,20 @@ impl CrossCheck for Engine {
                 EngineError::Spawn(m) => format!("the Python engine could not start ({m})"),
                 other => other.to_string(),
             })
+    }
+
+    fn pdf_rules(&self, pdf: &[u8]) -> Result<Value, String> {
+        use base64::Engine as _;
+        let data = base64::engine::general_purpose::STANDARD.encode(pdf);
+        self.call(
+            "pdf.rules",
+            json!({ "data": data }),
+            Duration::from_secs(180),
+        )
+        .map_err(|e| match e {
+            EngineError::Spawn(m) => format!("the Python engine could not start ({m})"),
+            other => other.to_string(),
+        })
     }
 }
 
@@ -254,8 +275,12 @@ pub fn verify_assignment(a: &Assignment, cc: &dyn CrossCheck) -> VerifyReport {
         trace: false,
         ..Default::default()
     };
+    let mut runs: Vec<(String, Island, RunResult)> = Vec::new();
     for m in &a.maps {
         let map = m.text();
+        if let Ok(island) = jev::parse(&map) {
+            runs.push((m.name.clone(), island.clone(), run(&prog, &island, opts)));
+        }
         if let Err(e) = jev::parse(&map) {
             checks.push(check(
                 format!("map:{}", m.name),
@@ -326,6 +351,7 @@ pub fn verify_assignment(a: &Assignment, cc: &dyn CrossCheck) -> VerifyReport {
             )),
         }
     }
+    checks.extend(rule_checks(a, &prog, &runs));
     checks.push(check(
         "goal",
         Status::Skip,
@@ -333,6 +359,193 @@ pub fn verify_assignment(a: &Assignment, cc: &dyn CrossCheck) -> VerifyReport {
         Some("Reading the goal from the PDF arrives with PDF analysis (M5 to M7).".into()),
     ));
     VerifyReport::finish(&a.name, checks, counts)
+}
+
+fn tier_text(t: Option<u32>) -> String {
+    t.map_or("full credit".into(), |t| format!("{t}% credit"))
+}
+
+/// One check per rule. Unconfirmed rules that apply block export: the user
+/// must confirm, edit or delete every rule read from the PDF.
+pub fn rule_checks(
+    a: &Assignment,
+    prog: &jeroo_core::ast::Program,
+    runs: &[(String, Island, RunResult)],
+) -> Vec<Check> {
+    let target = a.target_tier.or_else(|| top_tier(&a.rules));
+    let mut out = Vec::new();
+    for r in &a.rules {
+        let id = format!("rule:{}", r.id);
+        let label = describe(r);
+        if !applies(r, target) {
+            out.push(check(
+                id,
+                Status::Skip,
+                label,
+                Some(format!("Only needed for {}", tier_text(r.tier))),
+            ));
+            continue;
+        }
+        if !r.confirmed {
+            let page = r.page.map_or(String::new(), |p| format!(" on page {p}"));
+            out.push(check(
+                id,
+                Status::Fail,
+                format!("Confirm rule: {label}"),
+                Some(format!(
+                    "Read{page}: \"{}\". Confirm, edit or delete it.",
+                    r.source_text
+                )),
+            ));
+            continue;
+        }
+        let (status, detail) = match check_static(r, prog) {
+            RuleOutcome::Pass(d) => (Status::Pass, d),
+            RuleOutcome::Fail(d) => (Status::Fail, d),
+            RuleOutcome::Manual(d) => (Status::Warn, d),
+            RuleOutcome::NeedsRun => dynamic_rule(r, a, runs),
+        };
+        out.push(check(id, status, label, Some(detail)));
+    }
+    out
+}
+
+fn dynamic_rule(
+    r: &Rule,
+    a: &Assignment,
+    runs: &[(String, Island, RunResult)],
+) -> (Status, String) {
+    match r.kind.as_str() {
+        "same_code_all_maps" => {
+            let bad: Vec<&str> = runs
+                .iter()
+                .filter(|(_, _, res)| !res.ok())
+                .map(|(n, _, _)| n.as_str())
+                .collect();
+            if runs.is_empty() {
+                (Status::Fail, "no map to run on".into())
+            } else if bad.is_empty() {
+                (
+                    Status::Pass,
+                    format!("one program runs on all {} map(s)", runs.len()),
+                )
+            } else {
+                (
+                    Status::Fail,
+                    format!("does not finish on {}", bad.join(", ")),
+                )
+            }
+        }
+        "map_files" => {
+            let have: Vec<String> = a.maps.iter().map(|m| m.name.to_lowercase()).collect();
+            let missing: Vec<&str> = r
+                .value
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .filter(|n| !have.contains(&n.to_lowercase()))
+                .collect();
+            if missing.is_empty() {
+                (Status::Pass, "every listed map is here".into())
+            } else {
+                (
+                    Status::Warn,
+                    format!(
+                        "missing {}; the code is only tested on the maps you have",
+                        missing.join(", ")
+                    ),
+                )
+            }
+        }
+        "pick_at" | "plant_at" => {
+            let pos = r
+                .value
+                .as_array()
+                .and_then(|v| Some((v.first()?.as_i64()? as i32, v.get(1)?.as_i64()? as i32)));
+            let Some(pos) = pos else {
+                return (Status::Fail, "rule has no position".into());
+            };
+            let pick = r.kind == "pick_at";
+            let mut checked = Vec::new();
+            for (name, start, res) in runs {
+                // A pick rule applies to maps with a flower there at the start.
+                if pick && start.get(pos) != Cell::Flower {
+                    continue;
+                }
+                let has = res.island.get(pos) == Cell::Flower;
+                if has == pick {
+                    let what = if pick { "still there" } else { "not planted" };
+                    return (
+                        Status::Fail,
+                        format!("on {name} the flower at ({}, {}) is {what}", pos.0, pos.1),
+                    );
+                }
+                checked.push(name.as_str());
+            }
+            if checked.is_empty() {
+                (
+                    Status::Warn,
+                    format!("no map has a flower at ({}, {})", pos.0, pos.1),
+                )
+            } else {
+                (Status::Pass, format!("done on {}", checked.join(", ")))
+            }
+        }
+        _ => (
+            Status::Skip,
+            "checked against the goal once goals are read from the pictures (M7)".into(),
+        ),
+    }
+}
+
+/// Read rules from each assignment's PDF that has not been read yet (or
+/// changed). Returns one note per assignment read.
+pub fn read_rules(p: &mut Project, cc: &dyn CrossCheck) -> Vec<String> {
+    let mut notes = Vec::new();
+    for a in &mut p.assignments {
+        let Some(pdf) = &a.pdf else { continue };
+        let fp = crate::project::fingerprint(&pdf.data);
+        if a.rules_from.as_deref() == Some(fp.as_str()) {
+            continue;
+        }
+        match cc.pdf_rules(&pdf.data) {
+            Ok(v) => {
+                let rules: Vec<Rule> =
+                    serde_json::from_value(v["rules"].clone()).unwrap_or_default();
+                let page_notes: Vec<String> = v["pages"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .flat_map(|pg| {
+                        let n = pg["page"].as_u64().unwrap_or(0);
+                        pg["notes"]
+                            .as_array()
+                            .cloned()
+                            .unwrap_or_default()
+                            .into_iter()
+                            .filter_map(move |t| t.as_str().map(|t| format!("page {n}: {t}")))
+                    })
+                    .collect();
+                notes.push(match rules.len() {
+                    0 => format!("{}: no rules found in the PDF", a.name),
+                    n => format!(
+                        "{}: {n} rule(s) read from the PDF; confirm them before export",
+                        a.name
+                    ),
+                });
+                a.rules = rules;
+                a.target_tier = None;
+                a.rules_from = Some(fp);
+                a.rules_note = (!page_notes.is_empty()).then(|| page_notes.join("; "));
+            }
+            Err(e) => {
+                notes.push(format!("{}: rules not read ({e})", a.name));
+                a.rules_note = Some(e);
+            }
+        }
+    }
+    notes
 }
 
 /// Extra files are kept as imported. Extra code must still compile, and is

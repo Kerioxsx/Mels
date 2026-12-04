@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import {
   importFiles, importPaths, parseJsc, runSim, saveProjectFile, verifyAssignment,
-  type Assignment, type Imported, type InFile, type ParseReply, type Project, type VerifyReport,
+  type Assignment, type Imported, type InFile, type ParseReply, type Project, type Rule, type VerifyReport,
 } from "../lib/api";
 import { b64ToText, saveBytes, textToB64 } from "../lib/files";
 import { Timeline, describe } from "../sim/model";
@@ -52,6 +52,8 @@ type State = {
   select: (name: string) => void;
   selectMap: (name: string) => void;
   verifyActive: () => Promise<void>;
+  /** Change the active assignment's rules or target tier, then re-verify. */
+  editRules: (fn: (rules: Rule[]) => Rule[], targetTier?: number | null) => void;
   saveProject: () => Promise<void>;
   setExportOpen: (v: boolean) => void;
   toast: (text: string, tone?: Toast["tone"], detail?: string[]) => void;
@@ -184,6 +186,18 @@ export const useStore = create<State>((set, get) => ({
     set({ activeMap: name, mapText: text, mapName: name, mapRows: rowsOf(text), timeline: null, pos: 0, playing: false, anim: null });
   },
 
+  editRules: (fn, targetTier) => {
+    const { project, active } = get();
+    const a = activeAssignment(get());
+    if (!project || !a) return;
+    const next: Assignment = { ...a, rules: fn(a.rules ?? []) };
+    if (targetTier !== undefined) next.target_tier = targetTier;
+    const assignments = project.assignments.map((x) => (x.name === active ? next : x));
+    set({ project: { ...project, assignments } });
+    window.clearTimeout(verifyTimer);
+    verifyTimer = window.setTimeout(() => void get().verifyActive(), 250);
+  },
+
   verifyActive: async () => {
     const a = activeAssignment(get());
     if (!a) return;
@@ -191,7 +205,8 @@ export const useStore = create<State>((set, get) => ({
     try {
       const r = await verifyAssignment(a);
       // Ignore results for code that changed meanwhile.
-      if (activeAssignment(get())?.code?.data === a.code?.data) set({ reports: { ...get().reports, [a.name]: r } });
+      const now = activeAssignment(get());
+      if (now?.code?.data === a.code?.data && now?.rules === a.rules && now?.target_tier === a.target_tier) set({ reports: { ...get().reports, [a.name]: r } });
     } catch (e) {
       set({ reports: { ...get().reports, [a.name]: undefined } });
       get().toast(`Could not verify ${a.name}: ${e instanceof Error ? e.message : e}`, "bad");

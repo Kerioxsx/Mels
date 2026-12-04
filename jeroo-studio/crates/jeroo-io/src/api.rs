@@ -2,7 +2,9 @@
 //! `jeroo api` CLI (browser bridge). Bytes travel as base64 strings.
 
 use crate::project::{import, Assignment, InFile, Project};
-use crate::verify::{export_jsc, export_zip, plan_export, verify_assignment, CrossCheck};
+use crate::verify::{
+    export_jsc, export_zip, plan_export, read_rules, verify_assignment, CrossCheck,
+};
 use crate::zipio::save_project;
 use base64::Engine as _;
 use serde_json::{json, Value};
@@ -23,6 +25,7 @@ pub const COMMANDS: &[&str] = &[
     "export_zip",
     "export_jsc",
     "save_project",
+    "read_rules",
 ];
 
 pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, String> {
@@ -30,7 +33,10 @@ pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, Strin
         "import_files" => {
             let project: Option<Project> = arg(args, "project")?;
             let files: Vec<InFile> = arg(args, "files")?;
-            Ok(to(&import(project.unwrap_or_default(), files)))
+            let mut out = import(project.unwrap_or_default(), files);
+            let notes = read_rules(&mut out.project, cc);
+            out.notes.extend(notes);
+            Ok(to(&out))
         }
         "verify_assignment" => Ok(to(&verify_assignment(
             &arg::<Assignment>(args, "assignment")?,
@@ -56,6 +62,11 @@ pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, Strin
                 force.unwrap_or(false),
             );
             Ok(json!({ "report": report, "text": text }))
+        }
+        "read_rules" => {
+            let mut project: Project = arg(args, "project")?;
+            let notes = read_rules(&mut project, cc);
+            Ok(json!({ "project": project, "notes": notes }))
         }
         "save_project" => {
             Ok(json!({ "data": b64(&save_project(&arg::<Project>(args, "project")?)?) }))

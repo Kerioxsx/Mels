@@ -713,3 +713,137 @@ button:disabled {
 .mini-skip > span:first-child {
   color: var(--text-dim);
 }
+
+/* Rules (M5): chips turn from amber (to confirm) to green (confirmed). */
+.rules ul {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rules-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rules-head h3 {
+  margin-right: auto;
+}
+.tier-pick select {
+  font-size: 12px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 1px 4px;
+}
+.btn-mini {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warn) 22%, transparent);
+  color: var(--text);
+}
+.btn-mini:hover {
+  background: color-mix(in srgb, var(--warn) 34%, transparent);
+}
+.rule-chip {
+  border-radius: 10px;
+  padding: 6px 8px;
+  font-size: 12px;
+  border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  transition: background var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
+}
+.rule-chip[data-state="confirmed"] {
+  border-color: color-mix(in srgb, var(--ok) 55%, transparent);
+  background: color-mix(in srgb, var(--ok) 13%, transparent);
+}
+.rule-chip[data-state="inactive"] {
+  opacity: 0.55;
+  border-color: var(--panel-border);
+  background: transparent;
+}
+.rule-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.rule-mark {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  font-weight: 800;
+}
+.rule-mark.mini-pass { color: var(--ok); }
+.rule-mark.mini-fail { color: var(--bad); }
+.rule-mark.mini-warn { color: var(--warn); }
+.rule-mark.mini-skip { color: var(--text-dim); }
+.rule-text {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.rule-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text-dim);
+}
+.rule-badge-low {
+  background: color-mix(in srgb, var(--bad) 22%, transparent);
+  color: var(--text);
+}
+.rule-actions {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+.icon-mini {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--text-dim);
+}
+.icon-mini:hover,
+.icon-mini:focus-visible {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.icon-mini[aria-pressed="true"] {
+  color: var(--ok);
+}
+.rule-source {
+  margin-top: 3px;
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.rule-fail {
+  margin-top: 3px;
+  color: var(--bad);
+  font-size: 11px;
+}
+.rule-edit {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.rule-edit input {
+  width: 110px;
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--text);
+}
+[data-motion="off"] .rule-chip {
+  transition: none;
+}

@@ -208,6 +208,10 @@ export const exportJsc = (assignment: Assignment, force: boolean) =>
   projectCall<{ report: VerifyReport; text: string | null }>("export_jsc", { assignment, force });
 export const readFigures = (assignment: Assignment, images = true) =>
   projectCall<{ assignment: Assignment; figures: Figure[] }>("read_figures", { assignment, images });
+export const readRules = (project: Project) => projectCall<{ project: Project; notes: string[] }>("read_rules", { project });
+/** One PDF page as a PNG with its text lines (boxes in image pixels). */
+export type PdfPage = { page: number; pages: number; png: string; width: number; height: number; scale: number; lines: { text: string; bbox: [number, number, number, number] }[] };
+export const pdfPage = (assignment: Assignment, page: number) => projectCall<PdfPage>("pdf_page", { assignment, page });
 export const solveAssignment = (assignment: Assignment) => projectCall<Solved>("solve", { assignment });
 export const saveProjectFile = (project: Project) => projectCall<{ data: string }>("save_project", { project });
 /** Desktop only: read dropped or picked paths (files and folders). */

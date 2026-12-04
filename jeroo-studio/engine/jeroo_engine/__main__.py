@@ -8,7 +8,7 @@ from . import __version__
 from .rpc import INTERNAL_ERROR, INVALID_PARAMS, RpcError, serve
 
 # Capabilities grow milestone by milestone; the UI reads this list.
-CAPABILITIES: list[str] = ["ping", "sim.run", "rules.extract", "pdf.text", "pdf.rules", "vision.read"]
+CAPABILITIES: list[str] = ["ping", "sim.run", "rules.extract", "pdf.text", "pdf.rules", "vision.read", "pdf.page"]
 
 
 def ping(_params: dict) -> dict:
@@ -100,6 +100,26 @@ def vision_read(params: dict) -> dict:
         raise RpcError(INVALID_PARAMS, f"bad example or PDF: {e}") from None
 
 
+def pdf_page(params: dict) -> dict:
+    """One page as a PNG plus its text lines with boxes, for the review
+    view (rule sentences are highlighted where they appear)."""
+    from .text.page import render_page
+
+    page = params.get("page", 1)
+    if not isinstance(page, int) or page < 1:
+        raise RpcError(INVALID_PARAMS, "`page` must be a page number from 1")
+    try:
+        return render_page(_pdf_data(params), page, float(params.get("dpi", 110)))
+    except ImportError as e:
+        raise RpcError(INTERNAL_ERROR, f"PDF support is not installed ({e.name}); install the engine's [pdf] extra") from None
+    except IndexError:
+        raise RpcError(INVALID_PARAMS, f"the PDF has no page {page}") from None
+    except RpcError:
+        raise
+    except Exception as e:
+        raise RpcError(INVALID_PARAMS, f"cannot read PDF: {e}") from None
+
+
 METHODS = {
     "engine.ping": ping,
     "sim.run": sim_run,
@@ -107,6 +127,7 @@ METHODS = {
     "rules.extract": rules_extract,
     "pdf.rules": pdf_rules,
     "vision.read": vision_read,
+    "pdf.page": pdf_page,
 }
 
 

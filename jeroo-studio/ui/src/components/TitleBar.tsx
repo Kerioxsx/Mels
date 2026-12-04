@@ -54,7 +54,7 @@ export default function TitleBar() {
           aria-label="Open folder"
         />
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <label className="text-sm text-[var(--text-dim)]">
           <span className="sr-only">Motion</span>
           <select
@@ -71,6 +71,9 @@ export default function TitleBar() {
         </label>
         <label className="flex items-center gap-1.5 text-sm text-[var(--text-dim)]">
           <input type="checkbox" checked={s.ghosts} onChange={(e) => s.setGhosts(e.target.checked)} /> End ghosts
+        </label>
+        <label className="flex items-center gap-1.5 text-sm text-[var(--text-dim)]">
+          <input type="checkbox" checked={s.showGoal} onChange={(e) => s.setShowGoal(e.target.checked)} /> Goal
         </label>
         <button type="button" className="run-btn" onClick={() => void s.run()} disabled={s.running} title="Run (Ctrl+Enter)">
           {s.running ? <Loader2 size={16} className="spin" aria-hidden /> : <Play size={16} aria-hidden />}

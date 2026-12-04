@@ -3,15 +3,42 @@
 // loop only runs while something moves, so an idle island costs nothing.
 import { duration, easeInOut, easeOut, springAt, type MotionLevel } from "../motion/tokens";
 import { CELL, DIR_ANGLE, SIZE, type ActionStep, type Timeline, type World } from "./model";
+import type { Dir } from "../lib/api";
 import { drawFlower, drawJeroo, drawNet, drawTile, readPalette, type Palette } from "./tiles";
 
 export type Anim = { index: number; start: number; dur: number };
-export type View = { pos: number; anim: Anim | null; motion: MotionLevel; ghosts: boolean };
+export type View = { pos: number; anim: Anim | null; motion: MotionLevel; ghosts: boolean; goal?: boolean };
+/** What the lab asks for on this map (M7 goal), drawn as dashed targets. */
+export type GoalOverlay = {
+  end: { row: number; col: number; dir: Dir | null }[];
+  flowers: [number, number][];
+  nets: [number, number][];
+  ignore: [number, number][];
+};
 
 declare global {
   interface Window {
     __jerooStats?: { frames: number; drawMs: number; worst: number };
   }
+}
+
+/** Cells where a world differs from the goal: a flower or net where the
+ * goal has none (or the other way round), or an end pose with no Jeroo. */
+export function goalMisses(g: GoalOverlay, w: World): [number, number][] {
+  const key = (r: number, c: number) => r * SIZE + c;
+  const ignore = new Set(g.ignore.map(([r, c]) => key(r, c)));
+  const want = new Set(g.flowers.map(([r, c]) => key(r, c)));
+  const nets = new Set(g.nets.map(([r, c]) => key(r, c)));
+  const out: [number, number][] = [];
+  for (let k = 0; k < SIZE * SIZE; k++) {
+    if (ignore.has(k)) continue;
+    const cell = w.cells[k];
+    if ((cell === CELL.flower) !== want.has(k) || (cell === CELL.net) !== nets.has(k)) out.push([Math.floor(k / SIZE), k % SIZE]);
+  }
+  for (const e of g.end) {
+    if (!w.jeroos.some((j) => j && j.row === e.row && j.col === e.col && (!e.dir || j.dir === e.dir))) out.push([e.row, e.col]);
+  }
+  return out;
 }
 
 export class IslandRenderer {
@@ -30,6 +57,7 @@ export class IslandRenderer {
   private dpr = 1;
   private shakeUntil = 0;
   private animIndex = -1;
+  private goal: GoalOverlay | null = null;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.g = canvas.getContext("2d")!;
@@ -46,6 +74,11 @@ export class IslandRenderer {
   setTimeline(t: Timeline | null) {
     this.timeline = t;
     this.cache.clear();
+    this.kick();
+  }
+
+  setGoal(goal: GoalOverlay | null) {
+    this.goal = goal;
     this.kick();
   }
 
@@ -186,6 +219,8 @@ export class IslandRenderer {
       });
     }
 
+    if (this.goal && view.goal) this.drawGoal(tl && !step && view.pos >= tl.length ? base : null);
+
     if (step) this.drawStepTiles(step, progress);
     base.jeroos.forEach((j, id) => {
       if (!j) return;
@@ -202,6 +237,51 @@ export class IslandRenderer {
     if (tl && tl.outcome.kind === "crashed" && view.pos >= tl.length && !step) this.drawCrashMarker(tl.outcome.at, 1);
     g.restore();
     return !!anim || shaking;
+  }
+
+  /** Dashed targets for the goal; red outlines where `end` misses it. */
+  private drawGoal(end: World | null) {
+    const { g, s, palette: p } = this;
+    const goal = this.goal!;
+    g.save();
+    g.setLineDash([Math.max(2, s * 0.14), Math.max(2, s * 0.1)]);
+    g.lineWidth = Math.max(1.5, s * 0.07);
+    g.strokeStyle = p.ghost;
+    g.globalAlpha = 0.85;
+    for (const [r, c] of goal.flowers) {
+      const [x, y] = this.center(r, c);
+      g.beginPath();
+      g.arc(x, y, s * 0.3, 0, Math.PI * 2);
+      g.stroke();
+    }
+    for (const e of goal.end) {
+      const [x, y] = this.center(e.row, e.col);
+      g.strokeRect(x - s * 0.42, y - s * 0.42, s * 0.84, s * 0.84);
+      if (e.dir) {
+        // A small arrow inside the target shows the facing asked for.
+        const a = ((DIR_ANGLE[e.dir] - 90) * Math.PI) / 180;
+        g.setLineDash([]);
+        g.beginPath();
+        g.moveTo(x - Math.cos(a) * s * 0.2, y - Math.sin(a) * s * 0.2);
+        g.lineTo(x + Math.cos(a) * s * 0.24, y + Math.sin(a) * s * 0.24);
+        g.lineTo(x + Math.cos(a + 2.5) * s * 0.12, y + Math.sin(a + 2.5) * s * 0.12);
+        g.moveTo(x + Math.cos(a) * s * 0.24, y + Math.sin(a) * s * 0.24);
+        g.lineTo(x + Math.cos(a - 2.5) * s * 0.12, y + Math.sin(a - 2.5) * s * 0.12);
+        g.stroke();
+        g.setLineDash([Math.max(2, s * 0.14), Math.max(2, s * 0.1)]);
+      }
+    }
+    if (end) {
+      g.setLineDash([]);
+      g.globalAlpha = 1;
+      g.strokeStyle = p.crash;
+      g.lineWidth = Math.max(2, s * 0.1);
+      for (const [r, c] of goalMisses(goal, end)) {
+        const [x, y] = this.center(r, c);
+        g.strokeRect(x - s / 2 + g.lineWidth / 2, y - s / 2 + g.lineWidth / 2, s - g.lineWidth, s - g.lineWidth);
+      }
+    }
+    g.restore();
   }
 
   private drawStepTiles(e: ActionStep, t: number) {

@@ -2,8 +2,8 @@
 // outside React so animation frames never re-render components.
 import { create } from "zustand";
 import {
-  importFiles, importPaths, parseJsc, readFigures, runSim, saveProjectFile, solveAssignment, verifyAssignment,
-  type Assignment, type Example, type Figure, type Imported, type InFile, type ParseReply, type Project, type Rule, type Solved, type VerifyReport,
+  importFiles, importPaths, parseJsc, readFigures, readRules, runSim, saveProjectFile, solveAssignment, verifyAssignment,
+  type Assignment, type Example, type Figure, type Imported, type InFile, type ParseReply, type MapGoal, type Project, type Rule, type Solved, type VerifyReport,
 } from "../lib/api";
 import { b64ToText, saveBytes, textToB64 } from "../lib/files";
 import { Timeline, describe } from "../sim/model";
@@ -34,6 +34,8 @@ type State = {
   speedIdx: number;
   loop: boolean;
   ghosts: boolean;
+  /** Draw the goal (dashed targets, red misses at the end of a run). */
+  showGoal: boolean;
   motion: MotionLevel;
   motionFromSystem: boolean;
   announce: string;
@@ -54,6 +56,12 @@ type State = {
   /** Last planner result, for the assignment it was made for. */
   solved: { assignment: string; result: Solved } | null;
   solving: boolean;
+  analyzeOpen: boolean;
+  /** Analysis of each assignment (the batch queue). */
+  analysis: Record<string, Analysis>;
+  /** Assignment being analyzed now, if any. */
+  analyzing: string | null;
+  reviewOpen: boolean;
   /** Editor text before "Use this code", for Undo. */
   beforeSolve: { assignment: string; source: string } | null;
 
@@ -79,6 +87,18 @@ type State = {
   useSolved: () => void;
   undoSolved: () => void;
   dismissSolved: () => void;
+  setAnalyzeOpen: (v: boolean) => void;
+  /** Read rules and pictures, build goals, plan and verify, one assignment after another. */
+  analyzeAll: (names?: string[]) => Promise<void>;
+  /** Stop after the stage that is running. */
+  cancelAnalyze: () => void;
+  /** Put each named assignment's planned (verified) code in place. */
+  applyPlanned: (names: string[]) => void;
+  setReviewOpen: (v: boolean) => void;
+  /** Change the active assignment's goals (they become yours), then re-verify. */
+  editGoals: (fn: (goals: MapGoal[]) => MapGoal[]) => void;
+  /** Drop your goal for a map and build it from the pictures again. */
+  resetGoal: (map: string) => Promise<void>;
   toast: (text: string, tone?: Toast["tone"], detail?: string[]) => void;
   dismissToast: (id: number) => void;
 
@@ -94,7 +114,18 @@ type State = {
   setSpeed: (i: number) => void;
   setLoop: (v: boolean) => void;
   setGhosts: (v: boolean) => void;
+  setShowGoal: (v: boolean) => void;
   setMotion: (m: MotionLevel | "system") => void;
+};
+
+export const STAGES = ["rules", "pictures", "goal", "plan", "verify"] as const;
+export type StageId = (typeof STAGES)[number];
+export type StageState = "waiting" | "running" | "done" | "warn" | "fail" | "skipped";
+export type Analysis = {
+  stages: Record<StageId, { state: StageState; note: string }>;
+  started: number;
+  finished: number | null;
+  solved: Solved | null;
 };
 
 export type Toast = { id: number; text: string; tone: "info" | "ok" | "bad"; detail?: string[] };
@@ -130,6 +161,7 @@ export const useStore = create<State>((set, get) => ({
   speedIdx: 2,
   loop: false,
   ghosts: true,
+  showGoal: true,
   motion: systemPrefersReduced() ? "reduced" : "full",
   motionFromSystem: true,
   announce: "",
@@ -148,6 +180,10 @@ export const useStore = create<State>((set, get) => ({
   solved: null,
   solving: false,
   beforeSolve: null,
+  analyzeOpen: false,
+  analysis: {},
+  analyzing: null,
+  reviewOpen: false,
 
   setSource: (source) => {
     const { project, active } = get();
@@ -203,7 +239,7 @@ export const useStore = create<State>((set, get) => ({
       anim: null,
       parse: null,
       pictures: null,
-      solved: get().solved?.assignment === name ? get().solved : null,
+      solved: get().solved?.assignment === name ? get().solved : get().analysis[name]?.solved ? { assignment: name, result: get().analysis[name].solved! } : null,
       announce: `Opened ${name}.`,
     });
     void get().lint();
@@ -319,6 +355,76 @@ export const useStore = create<State>((set, get) => ({
 
   dismissSolved: () => set({ solved: null }),
 
+  setAnalyzeOpen: (analyzeOpen) => set({ analyzeOpen }),
+
+  analyzeAll: async (names) => {
+    if (get().analyzing) return;
+    const list = names ?? sortedAssignments(get().project).map((a) => a.name);
+    analyzeCancelled = false;
+    set({ analyzeOpen: true });
+    for (const name of list) {
+      if (analyzeCancelled) break;
+      await analyzeOne(name);
+    }
+    const done = list.filter((n) => get().analysis[n]?.finished);
+    set({ analyzing: null, announce: analyzeCancelled ? "Analysis stopped." : `Analyzed ${done.length} assignment${done.length === 1 ? "" : "s"}.` });
+  },
+
+  cancelAnalyze: () => {
+    analyzeCancelled = true;
+  },
+
+  applyPlanned: (names) => {
+    let n = 0;
+    for (const name of names) {
+      const r = get().analysis[name]?.solved;
+      if (!r?.verified || !r.code) continue;
+      n++;
+      if (name === get().active) {
+        set({ beforeSolve: { assignment: name, source: get().source } });
+        get().setSource(r.code);
+        void get().lint();
+      } else {
+        const project = get().project;
+        if (!project) return;
+        const assignments = project.assignments.map((x) =>
+          x.name === name ? { ...x, code: { name: x.code?.name ?? `${x.name}.jsc`, data: textToB64(r.code!), modified: null } } : x,
+        );
+        set({ project: { ...project, assignments }, reports: { ...get().reports, [name]: undefined } });
+        void verifyNamed(name);
+      }
+    }
+    get().toast(n ? `Planned code put in ${n} assignment${n === 1 ? "" : "s"}.` : "No verified planned code to use.", n ? "ok" : "info");
+  },
+
+  setReviewOpen: (reviewOpen) => set({ reviewOpen }),
+
+  editGoals: (fn) => {
+    const { project, active } = get();
+    const a = activeAssignment(get());
+    if (!project || !a) return;
+    const goals = fn(a.goals ?? []);
+    const assignments = project.assignments.map((x) => (x.name === active ? { ...x, goals } : x));
+    set({ project: { ...project, assignments }, reports: { ...get().reports, [a.name]: undefined } });
+    window.clearTimeout(verifyTimer);
+    verifyTimer = window.setTimeout(() => void get().verifyActive(), 250);
+  },
+
+  resetGoal: async (map) => {
+    const a = activeAssignment(get());
+    if (!a) return;
+    const without = { ...a, goals: (a.goals ?? []).filter((g) => !(g.map === map && g.source === "user")), figures_from: null };
+    const project = get().project!;
+    set({ project: { ...project, assignments: project.assignments.map((x) => (x.name === a.name ? without : x)) } });
+    try {
+      const r = await readFigures(without, false);
+      patch(a.name, { goals: r.assignment.goals, figures: r.assignment.figures, figures_from: r.assignment.figures_from, figures_note: r.assignment.figures_note });
+      void get().verifyActive();
+    } catch (e) {
+      get().toast(`Could not read the pictures: ${e instanceof Error ? e.message : e}`, "bad");
+    }
+  },
+
   toast: (text, tone = "info", detail) => {
     const id = ++toastId;
     set({ toasts: [...get().toasts, { id, text, tone, detail }].slice(-4), announce: text });
@@ -398,6 +504,7 @@ export const useStore = create<State>((set, get) => ({
   setSpeed: (i) => set({ speedIdx: Math.max(0, Math.min(SPEEDS.length - 1, i)) }),
   setLoop: (loop) => set({ loop }),
   setGhosts: (ghosts) => set({ ghosts }),
+  setShowGoal: (showGoal) => set({ showGoal }),
   setMotion: (m) =>
     m === "system"
       ? set({ motion: systemPrefersReduced() ? "reduced" : "full", motionFromSystem: true })
@@ -455,6 +562,112 @@ if (typeof matchMedia !== "undefined") {
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => {
     if (useStore.getState().motionFromSystem) useStore.setState({ motion: e.matches ? "reduced" : "full" });
   });
+}
+
+let analyzeCancelled = false;
+
+/** Replace fields of one assignment in the project. */
+function patch(name: string, fields: Partial<Assignment>) {
+  const project = useStore.getState().project;
+  if (!project) return;
+  useStore.setState({ project: { ...project, assignments: project.assignments.map((x) => (x.name === name ? { ...x, ...fields } : x)) } });
+}
+
+async function verifyNamed(name: string) {
+  const a = useStore.getState().project?.assignments.find((x) => x.name === name);
+  if (!a) return;
+  try {
+    const r = await verifyAssignment(a);
+    useStore.setState({ reports: { ...useStore.getState().reports, [name]: r } });
+  } catch {
+    /* shown when the tab is opened */
+  }
+}
+
+const fresh = (): Analysis => ({
+  stages: Object.fromEntries(STAGES.map((s) => [s, { state: "waiting", note: "" }])) as Analysis["stages"],
+  started: Date.now(),
+  finished: null,
+  solved: null,
+});
+
+/** The analysis pipeline for one assignment. Every stage is a real call. */
+async function analyzeOne(name: string) {
+  const st = useStore.getState;
+  const get = () => st().project?.assignments.find((x) => x.name === name);
+  let an = fresh();
+  const put = (id: StageId, state: StageState, note: string) => {
+    an = { ...an, stages: { ...an.stages, [id]: { state, note } } };
+    useStore.setState({ analysis: { ...st().analysis, [name]: an }, ...(state === "running" ? {} : { announce: `${name}: ${id} ${state === "done" ? "done" : state}. ${note}` }) });
+  };
+  useStore.setState({ analyzing: name, analysis: { ...st().analysis, [name]: an } });
+  const run = async (id: StageId, f: () => Promise<[StageState, string]>) => {
+    if (analyzeCancelled) return put(id, "skipped", "stopped");
+    put(id, "running", "");
+    try {
+      const [state, note] = await f();
+      put(id, state, note);
+    } catch (e) {
+      put(id, "fail", String(e instanceof Error ? e.message : e));
+    }
+  };
+
+  await run("rules", async () => {
+    const a = get()!;
+    if (!a.pdf) return ["skipped", "no PDF"];
+    const project = st().project!;
+    const r = await readRules({ ...project, assignments: [a] });
+    const b = r.project.assignments[0];
+    patch(name, { rules: b.rules, rules_from: b.rules_from, rules_note: b.rules_note });
+    if (b.rules_note) return ["warn", b.rules_note];
+    const n = b.rules?.length ?? 0;
+    const open = (b.rules ?? []).filter((x) => !x.confirmed).length;
+    return [n ? "done" : "warn", n ? `${n} rule${n === 1 ? "" : "s"} read${open ? `, ${open} to confirm` : ""}` : "no rules found in the text"];
+  });
+  await run("pictures", async () => {
+    const a = get()!;
+    if (!a.pdf) return ["skipped", "no PDF"];
+    const r = await readFigures(a, false);
+    const b = r.assignment;
+    patch(name, { figures: b.figures, figures_from: b.figures_from, figures_note: b.figures_note, goals: b.goals, examples: b.examples });
+    const figs = b.figures ?? [];
+    if (!figs.length) return ["warn", b.figures_note ?? "no island pictures found"];
+    const unsure = figs.reduce((k, f) => k + f.uncertain.length, 0);
+    return [unsure ? "warn" : "done", `${figs.length} picture${figs.length === 1 ? "" : "s"}${unsure ? `, ${unsure} cell${unsure === 1 ? "" : "s"} to check` : ", every cell sure"}`];
+  });
+  await run("goal", async () => {
+    const a = get()!;
+    const goals = a.goals ?? [];
+    if (!goals.length) return ["warn", a.pdf ? "no start and end picture matched a map; set the goal in Review" : "no PDF; set the goal in Review"];
+    const missing = a.maps.filter((m) => !goals.some((g) => g.map === m.name)).map((m) => m.name);
+    if (missing.length) return ["warn", `no goal for ${missing.join(", ")}`];
+    return ["done", goals.length === 1 ? "goal set for the map" : `goal set for each of ${goals.length} maps`];
+  });
+  await run("plan", async () => {
+    const a = get()!;
+    if (!(a.goals ?? []).length) return ["skipped", "needs a goal"];
+    const r = await solveAssignment(a);
+    an = { ...an, solved: r };
+    if (st().active === name) useStore.setState({ solved: { assignment: name, result: r } });
+    const best = r.solution.best;
+    if (!best) return ["fail", r.solution.closest?.eval.problems[0] ?? r.solution.notes[0] ?? "no program met the goal"];
+    const credit = r.tier != null ? `${r.tier}% credit` : best.eval.all_rules ? "every rule" : "not every rule";
+    return [best.eval.all_rules ? "done" : "warn", `${best.how}, ${credit}, ${best.eval.lines} lines`];
+  });
+  await run("verify", async () => {
+    const r = an.solved;
+    if (r?.code) {
+      if (!r.verified) return ["fail", "the planned code did not pass the gate"];
+      return ["done", `both simulators agree${r.to_confirm ? `; ${r.to_confirm} rule${r.to_confirm === 1 ? "" : "s"} to confirm before export` : ""}`];
+    }
+    const a = get()!;
+    const rep = await verifyAssignment(a);
+    useStore.setState({ reports: { ...st().reports, [name]: rep } });
+    const fails = rep.checks.filter((c) => c.status === "fail").length;
+    return rep.ok ? ["done", "your code passes every check"] : ["warn", `your code: ${fails} check${fails === 1 ? "" : "s"} failing`];
+  });
+  an = { ...an, finished: analyzeCancelled ? null : Date.now() };
+  useStore.setState({ analysis: { ...st().analysis, [name]: an } });
 }
 
 let picturesSeq = 0;

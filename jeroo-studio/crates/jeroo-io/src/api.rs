@@ -30,6 +30,7 @@ pub const COMMANDS: &[&str] = &[
     "read_rules",
     "read_figures",
     "solve",
+    "pdf_page",
 ];
 
 pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, String> {
@@ -84,6 +85,12 @@ pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, Strin
             &arg::<Assignment>(args, "assignment")?,
             cc,
         ))),
+        "pdf_page" => {
+            let a: Assignment = arg(args, "assignment")?;
+            let page: Option<u32> = arg(args, "page")?;
+            let pdf = a.pdf.as_ref().ok_or("this assignment has no PDF")?;
+            cc.pdf_page(&pdf.data, page.unwrap_or(1))
+        }
         "save_project" => {
             Ok(json!({ "data": b64(&save_project(&arg::<Project>(args, "project")?)?) }))
         }

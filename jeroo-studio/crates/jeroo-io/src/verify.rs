@@ -29,6 +29,11 @@ pub trait CrossCheck {
         Err("the Python engine is not available".into())
     }
 
+    /// One page as a PNG with its text lines (engine `pdf.page`).
+    fn pdf_page(&self, _pdf: &[u8], _page: u32) -> Result<Value, String> {
+        Err("the Python engine is not available".into())
+    }
+
     /// Island pictures of a lab PDF (engine `vision.read`).
     fn vision_read(
         &self,
@@ -65,6 +70,20 @@ impl CrossCheck for Engine {
             "vision.read",
             json!({ "data": data, "maps": maps, "examples": examples, "images": images }),
             Duration::from_secs(180),
+        )
+        .map_err(|e| match e {
+            EngineError::Spawn(m) => format!("the Python engine could not start ({m})"),
+            other => other.to_string(),
+        })
+    }
+
+    fn pdf_page(&self, pdf: &[u8], page: u32) -> Result<Value, String> {
+        use base64::Engine as _;
+        let data = base64::engine::general_purpose::STANDARD.encode(pdf);
+        self.call(
+            "pdf.page",
+            json!({ "data": data, "page": page }),
+            Duration::from_secs(60),
         )
         .map_err(|e| match e {
             EngineError::Spawn(m) => format!("the Python engine could not start ({m})"),

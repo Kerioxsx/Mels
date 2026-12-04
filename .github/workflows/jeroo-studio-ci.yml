@@ -48,6 +48,7 @@ jobs:
           node tests/ui_rules.cjs
           node tests/ui_pictures.cjs
           node tests/ui_solve.cjs
+          node tests/ui_analyze.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

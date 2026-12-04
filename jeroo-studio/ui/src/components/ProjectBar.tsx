@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDashed, CircleX, FileText, Image as ImageIcon, Loader2, Map as MapIcon, Wand2 } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleX, FileText, Image as ImageIcon, Loader2, ListChecks, Map as MapIcon, ScanSearch, Wand2 } from "lucide-react";
 import { sortedAssignments, useStore } from "../state/store";
 
 /** One tab per assignment, with its verification state, plus the map picker. */
@@ -12,6 +12,8 @@ export default function ProjectBar() {
   const openPictures = useStore((s) => s.setPicturesOpen);
   const solve = useStore((s) => s.solveActive);
   const solving = useStore((s) => s.solving);
+  const setAnalyzeOpen = useStore((s) => s.setAnalyzeOpen);
+  const setReviewOpen = useStore((s) => s.setReviewOpen);
   const list = sortedAssignments(project);
   const current = list.find((a) => a.name === active);
 
@@ -58,6 +60,12 @@ export default function ProjectBar() {
       </div>
       {current && (
         <div className="flex items-center gap-2 text-sm">
+          <button type="button" className="chip" onClick={() => setAnalyzeOpen(true)} title="Read, plan and verify every assignment, one after another">
+            <ListChecks size={14} aria-hidden /> Analyze
+          </button>
+          <button type="button" className="chip" onClick={() => setReviewOpen(true)} title="See what was read from the PDF next to the rules and goal">
+            <ScanSearch size={14} aria-hidden /> Review
+          </button>
           {current.pdf && (
             <span className="chip" title={current.pdf.name}>
               <FileText size={14} aria-hidden /> <span className="truncate">{current.pdf.name}</span>

@@ -109,6 +109,13 @@ Each call of a method counts that method's uses again, starting from main;
 a method main never calls counts once; a method that calls itself makes the
 count fail. Sensors are counted in `while` and `if`/`elif` conditions.
 
+### `pdf.page`
+
+`{data: base64 PDF, page: 1.., dpi?: 110}` -> `{page, pages, png: base64,
+width, height, scale, lines: [{text, bbox: [x0, y0, x1, y1]}]}`. Text lines
+come from the PDF's own text (scanned pages have none); `dpi` is clamped to
+36..200. A page past the end is `INVALID_PARAMS`.
+
 ### `vision.read`
 
 Params `{data: base64 PDF, maps: {file name: .jev text}, examples?:
@@ -177,6 +184,7 @@ command, `project_api {cmd, args}`). File bytes are base64.
 | `export_jsc` | `{assignment, force?}` | `{report, text: string \| null}` |
 | `save_project` | `{project}` | `{data: base64}` (a `.jstudio` file) |
 | `read_rules` | `{project}` | `{project, notes}`: reads rules from each PDF not read yet (also done by `import_files`) |
+| `pdf_page` | `{assignment, page}` | `{page, pages, png, width, height, scale, lines: [{text, bbox}]}`: one page of the assignment's PDF as a PNG (110 dpi) and its text lines, boxes in image pixels; `scale` is pixels per PDF point (figure `bbox` values are points). Engine `pdf.page`. |
 | `solve` | `{assignment}` | `Solved {solution: {best, closest, tried, notes}, code, report, verified, to_confirm, tier}` (below) |
 | `read_figures` | `{assignment, images?}` | `{assignment, figures}`: reads the island pictures with the assignment's `examples` applied; `assignment` comes back with `figures` (no images) and `figures_from` updated. `import_files` reads pictures for each assignment whose PDF, maps or examples changed. |
 

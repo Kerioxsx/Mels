@@ -8,7 +8,7 @@ from . import __version__
 from .rpc import INTERNAL_ERROR, INVALID_PARAMS, RpcError, serve
 
 # Capabilities grow milestone by milestone; the UI reads this list.
-CAPABILITIES: list[str] = ["ping", "sim.run", "rules.extract", "pdf.text", "pdf.rules"]
+CAPABILITIES: list[str] = ["ping", "sim.run", "rules.extract", "pdf.text", "pdf.rules", "vision.read"]
 
 
 def ping(_params: dict) -> dict:
@@ -78,12 +78,35 @@ def pdf_rules(params: dict) -> dict:
     return out
 
 
+def vision_read(params: dict) -> dict:
+    """Island pictures of a PDF, read, aligned to the given maps, with
+    taught examples applied. See docs/IPC.md."""
+    maps = params.get("maps", {})
+    examples = params.get("examples", [])
+    if not isinstance(maps, dict) or not all(isinstance(v, str) for v in maps.values()):
+        raise RpcError(INVALID_PARAMS, "`maps` must be {file name: .jev text}")
+    if not isinstance(examples, list):
+        raise RpcError(INVALID_PARAMS, "`examples` must be a list")
+    data = _pdf_data(params)
+    try:
+        from .vision.read import read_figures
+    except ImportError as e:
+        raise RpcError(INTERNAL_ERROR, f"picture reading needs {e.name}; install the engine's [pdf] extra") from None
+    try:
+        return read_figures(data, maps, examples, bool(params.get("images", True)))
+    except ImportError as e:
+        raise RpcError(INTERNAL_ERROR, f"picture reading needs {e.name}; install the engine's [pdf] extra") from None
+    except (KeyError, ValueError, TypeError) as e:
+        raise RpcError(INVALID_PARAMS, f"bad example or PDF: {e}") from None
+
+
 METHODS = {
     "engine.ping": ping,
     "sim.run": sim_run,
     "pdf.text": pdf_text,
     "rules.extract": rules_extract,
     "pdf.rules": pdf_rules,
+    "vision.read": vision_read,
 }
 
 

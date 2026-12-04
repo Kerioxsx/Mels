@@ -41,7 +41,9 @@ jobs:
           npm run build
           npm i --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
-          npx vite preview &
+          # Test-only settings, key store and canned model answers for ui_assist.
+          JEROO_CONFIG_DIR=$RUNNER_TEMP/jcfg JEROO_TEST_KEYSTORE=$RUNNER_TEMP/jkey \
+            JEROO_LLM_MOCK=$PWD/tests/assist_mock.json npx vite preview &
           for i in $(seq 30); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
           node tests/ui_smoke.cjs
           node tests/ui_projects.cjs
@@ -49,6 +51,7 @@ jobs:
           node tests/ui_pictures.cjs
           node tests/ui_solve.cjs
           node tests/ui_analyze.cjs
+          node tests/ui_assist.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

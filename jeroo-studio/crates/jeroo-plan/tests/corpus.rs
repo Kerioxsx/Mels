@@ -41,6 +41,7 @@ pub fn rules(v: &serde_json::Value) -> Vec<Rule> {
             page: None,
             confidence: 1.0,
             confirmed: true,
+            provenance: String::new(),
         })
         .collect()
 }

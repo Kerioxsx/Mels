@@ -72,6 +72,10 @@ type State = {
   verifyActive: () => Promise<void>;
   /** Change the active assignment's rules or target tier, then re-verify. */
   editRules: (fn: (rules: Rule[]) => Rule[], targetTier?: number | null) => void;
+  /** Put a changed copy of the active assignment in place, then re-verify. */
+  replaceActive: (a: Assignment) => void;
+  settingsOpen: boolean;
+  setSettingsOpen: (v: boolean) => void;
   saveProject: () => Promise<void>;
   setExportOpen: (v: boolean) => void;
   setPicturesOpen: (v: boolean) => void;
@@ -265,6 +269,17 @@ export const useStore = create<State>((set, get) => ({
     window.clearTimeout(verifyTimer);
     verifyTimer = window.setTimeout(() => void get().verifyActive(), 250);
   },
+
+  replaceActive: (next) => {
+    const { project, active } = get();
+    if (!project || next.name !== active) return;
+    const assignments = project.assignments.map((x) => (x.name === active ? next : x));
+    set({ project: { ...project, assignments } });
+    window.clearTimeout(verifyTimer);
+    verifyTimer = window.setTimeout(() => void get().verifyActive(), 250);
+  },
+  settingsOpen: false,
+  setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
 
   verifyActive: async () => {
     const a = activeAssignment(get());

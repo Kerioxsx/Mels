@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Download, FolderOpen, FilePlus2, Play, Loader2, Save } from "lucide-react";
+import { Download, FolderOpen, FilePlus2, Play, Loader2, Save, Settings } from "lucide-react";
 import { useStore } from "../state/store";
 import type { MotionLevel } from "../motion/tokens";
 import { inDesktopShell } from "../lib/tauri";
@@ -40,6 +40,9 @@ export default function TitleBar() {
         </button>
         <button type="button" className="chip" onClick={() => s.setExportOpen(true)} disabled={!s.project} title="Export (Ctrl+E)">
           <Download size={15} aria-hidden /> Export
+        </button>
+        <button type="button" className="chip" onClick={() => s.setSettingsOpen(true)} title="Settings: motion and the optional model assist">
+          <Settings size={15} aria-hidden /> Settings
         </button>
         <input ref={files} type="file" multiple hidden accept=".pdf,.jev,.jsc,.zip,.jstudio" onChange={() => void fromInput(files.current)} aria-label="Open files" />
         <input

@@ -1,5 +1,6 @@
-import { Undo2, Wand2, X } from "lucide-react";
+import { Bot, Undo2, Wand2, X } from "lucide-react";
 import { activeAssignment, useStore } from "../state/store";
+import { useAssist } from "../state/assist";
 
 /** The planner's result for the active assignment (M7): how the code was
  * made, what credit it reaches, and whether both simulators agree. */
@@ -12,6 +13,8 @@ export default function SolvePanel() {
   const useSolved = useStore((s) => s.useSolved);
   const undo = useStore((s) => s.undoSolved);
   const dismiss = useStore((s) => s.dismissSolved);
+  const assistOn = useAssist((s) => !!s.status?.enabled);
+  const startAssist = useAssist((s) => s.start);
   if (!a) return null;
   if (solving)
     return (
@@ -82,6 +85,18 @@ export default function SolvePanel() {
                 <li key={p}>Closest try: {p}</li>
               ))}
             </ul>
+          )}
+          {assistOn && (r.solution.closest ?? best) && (
+            <button
+              type="button"
+              className="chip self-start"
+              onClick={() => {
+                const c = r.solution.closest ?? best!;
+                void startAssist({ task: "explain", problems: c.eval.problems, code: c.code });
+              }}
+            >
+              <Bot size={14} aria-hidden /> Ask the model why
+            </button>
           )}
         </>
       )}

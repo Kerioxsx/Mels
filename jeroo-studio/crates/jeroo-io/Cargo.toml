@@ -12,6 +12,7 @@ serde.workspace = true
 serde_json.workspace = true
 zip = { version = "2", default-features = false, features = ["deflate"] }
 base64 = "0.22"
+keyring = { version = "3", features = ["apple-native", "windows-native", "linux-native"] }
 
 [dev-dependencies]
 zip = { version = "2", default-features = false, features = ["deflate"] }

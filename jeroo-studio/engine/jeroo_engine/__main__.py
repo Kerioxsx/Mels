@@ -8,7 +8,7 @@ from . import __version__
 from .rpc import INTERNAL_ERROR, INVALID_PARAMS, RpcError, serve
 
 # Capabilities grow milestone by milestone; the UI reads this list.
-CAPABILITIES: list[str] = ["ping", "sim.run", "rules.extract", "pdf.text", "pdf.rules", "vision.read", "pdf.page"]
+CAPABILITIES: list[str] = ["ping", "sim.run", "rules.extract", "pdf.text", "pdf.rules", "vision.read", "pdf.page", "llm.assist"]
 
 
 def ping(_params: dict) -> dict:
@@ -120,6 +120,85 @@ def pdf_page(params: dict) -> dict:
         raise RpcError(INVALID_PARAMS, f"cannot read PDF: {e}") from None
 
 
+def _assist_request(params: dict) -> dict:
+    """The exact request for `llm.assist` (see llm/client.py)."""
+    from .llm import client, prompts
+
+    task = params.get("task")
+    model = str(params.get("model") or client.DEFAULT_MODEL)
+    if task == "explain":
+        return client.build(
+            "explain", model,
+            rules=[str(r) for r in params.get("rules") or []],
+            problems=[str(p) for p in params.get("problems") or []],
+            code=str(params.get("code") or ""),
+        )
+    if task not in ("rules", "figure"):
+        raise RpcError(INVALID_PARAMS, "`task` must be rules, figure or explain")
+    from .text.page import render_page
+
+    data = _pdf_data(params)
+    if task == "figure":
+        page = params.get("page")
+        if not isinstance(page, int) or page < 1:
+            raise RpcError(INVALID_PARAMS, "`page` must be a page number from 1")
+        png = render_page(data, page, 144.0)["png"]
+        return client.build("figure", model, images={page: png}, page=page,
+                            map_name=str(params.get("map_name") or ""), map_text=str(params.get("map_text") or ""))
+    texts = [p.to_json() for p in _pages(params)]
+    chosen = params.get("pages") or prompts.rule_pages(texts)
+    pages = [p for p in texts if p["page"] in chosen]
+    # A scanned page is sent as its picture too: OCR text may be wrong.
+    images = {p["page"]: render_page(data, p["page"], 144.0)["png"] for p in pages if p["source"] != "native"}
+    return client.build("rules", model, pages=pages, images=images)
+
+
+def llm_assist(params: dict) -> dict:
+    """Optional model assist. `dry_run: true` returns the preview of what
+    would be sent; otherwise `key` and `confirm` (the preview's digest)
+    are required, and the answer comes back as unconfirmed suggestions
+    marked provenance "llm"."""
+    from .llm import client
+    from .llm.schemas import BadAnswer, to_goal, to_rules
+
+    key = params.get("key") or ""
+    if not isinstance(key, str):
+        raise RpcError(INVALID_PARAMS, "`key` must be a string")
+    try:
+        req = _assist_request(params)
+    except client.AssistError as e:
+        raise RpcError(INVALID_PARAMS, str(e)) from None
+    except ImportError as e:
+        raise RpcError(INTERNAL_ERROR, f"PDF support is not installed ({e.name}); install the engine's [pdf] extra") from None
+    except IndexError:
+        raise RpcError(INVALID_PARAMS, "the PDF has no such page") from None
+    pre = client.preview(req)
+    if params.get("dry_run", True):
+        return {"preview": pre}
+    if params.get("confirm") != pre["digest"]:
+        raise RpcError(INVALID_PARAMS, "the request changed since its preview; preview it again")
+    task = params["task"]
+    try:
+        answer = client.send(task, req, key)
+    except client.AssistError as e:
+        raise RpcError(INTERNAL_ERROR, client.scrub(e, key)) from None
+    except Exception as e:  # anything else from the SDK or the network
+        raise RpcError(INTERNAL_ERROR, client.scrub(f"assist failed: {type(e).__name__}", key)) from None
+    out: dict = {"task": task, "model": req["model"], "digest": pre["digest"], "provenance": "llm", "dropped": []}
+    try:
+        if task == "rules":
+            out["rules"], out["dropped"] = to_rules(answer)
+        elif task == "figure":
+            out["goal"] = to_goal(answer, str(params.get("map_name") or ""))
+            out["notes"] = str(answer.get("notes") or "")
+        else:
+            out["explanation"] = {"summary": str(answer.get("summary") or ""),
+                                  "steps": [str(s) for s in answer.get("steps") or []]}
+    except (BadAnswer, AttributeError, TypeError) as e:
+        raise RpcError(INTERNAL_ERROR, f"the model's answer did not fit: {e}") from None
+    return out
+
+
 METHODS = {
     "engine.ping": ping,
     "sim.run": sim_run,
@@ -128,6 +207,7 @@ METHODS = {
     "pdf.rules": pdf_rules,
     "vision.read": vision_read,
     "pdf.page": pdf_page,
+    "llm.assist": llm_assist,
 }
 
 

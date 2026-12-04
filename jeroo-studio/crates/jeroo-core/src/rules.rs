@@ -31,6 +31,10 @@ pub struct Rule {
     pub confidence: f64,
     #[serde(default)]
     pub confirmed: bool,
+    /// Where the rule came from: empty for the PDF reader or the user,
+    /// "llm" for a model suggestion (docs/PLAN.md §7.10).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub provenance: String,
 }
 
 fn one() -> f64 {
@@ -492,6 +496,7 @@ mod tests {
 
     fn rule(kind: &str, value: Value) -> Rule {
         Rule {
+            provenance: String::new(),
             id: "r1".into(),
             kind: kind.into(),
             value,

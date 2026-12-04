@@ -455,6 +455,21 @@ All deterministic, explainable, and always re-verified.
 - Strict JSON-schema output; results are marked `provenance: "llm"` and **always** shown in review and run through the verifier. A model's suggestion is never applied silently.
 - Send only the pages needed; show the user what will be sent before the first call.
 
+> **As built (M10):** the engine builds the request (`engine/jeroo_engine/llm/`)
+> so the preview and what is sent are the same object; Rust (`crates/jeroo-io/src/assist.rs`)
+> keeps the key in the OS credential store through the `keyring` crate and
+> passes it to the engine for one call. Every send needs the digest of the
+> preview the user saw, so a changed request cannot go out unseen; the
+> preview is shown before each call, not only the first. Requests use the
+> official `anthropic` Python SDK with strict JSON-schema output
+> (`output_config.format`) and server-side refusal fallbacks; the default
+> model is `claude-opus-5-5` (editable in Settings). Rule suggestions arrive
+> unconfirmed with `provenance: "llm"`; a picture reading arrives as a goal
+> the user may accept (it then becomes theirs); an explanation is text only.
+> Model buttons are hidden while the assist is off. Tests use a mock
+> provider (`JEROO_LLM_MOCK`) and a test key store (`JEROO_TEST_KEYSTORE`);
+> no real API call is made by the test suite (UNVERIFIED.md U26).
+
 ---
 
 ## 8. Rust core (`jeroo-core`)

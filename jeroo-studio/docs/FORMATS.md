@@ -128,3 +128,8 @@ one of them changes.
 `goals` was added in M7 and defaults to empty. Goals with `source:
 "pictures"` are rebuilt whenever the pictures are read again; goals the user
 set (`source: "user"`) are kept. The shape is in IPC.md.
+
+A rule may carry `"provenance": "llm"` (M10): it was suggested by the
+optional model assist and added by the user. It is left out when empty, so
+older files are unchanged. A goal accepted from the assist is stored with
+`source: "user"`. The API key is never part of a project.

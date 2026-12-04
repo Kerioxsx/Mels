@@ -114,6 +114,8 @@ export type Rule = {
   page: number | null;
   confidence: number;
   confirmed: boolean;
+  /** "llm" for a model suggestion (optional assist); absent otherwise. */
+  provenance?: string;
 };
 export type Assignment = {
   name: string;
@@ -213,6 +215,38 @@ export const readRules = (project: Project) => projectCall<{ project: Project; n
 export type PdfPage = { page: number; pages: number; png: string; width: number; height: number; scale: number; lines: { text: string; bbox: [number, number, number, number] }[] };
 export const pdfPage = (assignment: Assignment, page: number) => projectCall<PdfPage>("pdf_page", { assignment, page });
 export const solveAssignment = (assignment: Assignment) => projectCall<Solved>("solve", { assignment });
+// Optional model assist (M10). The key never comes back from these calls.
+export type AssistStatus = { enabled: boolean; model: string; has_key: boolean; store: "os" | "test"; store_error: string | null };
+export type AssistTask = "rules" | "figure" | "explain";
+export type AssistAsk = { task: AssistTask; page?: number; map?: string; problems?: string[]; code?: string };
+export type AssistPreview = {
+  model: string;
+  system: string;
+  parts: ({ type: "text"; text: string } | { type: "image"; bytes: number })[];
+  bytes: number;
+  digest: string;
+  destination: string;
+};
+export type Suggestions = {
+  task: AssistTask;
+  model: string;
+  provenance: "llm";
+  rules: Rule[];
+  known: string[];
+  goal: MapGoal | null;
+  explanation: { summary: string; steps: string[] } | null;
+  dropped: string[];
+  notes: string;
+};
+export const assistStatus = () => projectCall<AssistStatus>("assist_status", {});
+export const assistSettings = (s: { enabled?: boolean; model?: string }) => projectCall<AssistStatus>("assist_settings", s);
+export const assistSetKey = (key: string) => projectCall<AssistStatus>("assist_set_key", { key });
+export const assistClearKey = () => projectCall<AssistStatus>("assist_clear_key", {});
+export const assistPreview = (assignment: Assignment, ask: AssistAsk) => projectCall<AssistPreview>("assist_preview", { assignment, ask });
+export const assistRun = (assignment: Assignment, ask: AssistAsk, digest: string) =>
+  projectCall<Suggestions>("assist_run", { assignment, ask, digest });
+export const assistAccept = (assignment: Assignment, suggestions: Suggestions, rules: string[], goal: boolean) =>
+  projectCall<{ assignment: Assignment }>("assist_accept", { assignment, suggestions, rules, goal });
 export const saveProjectFile = (project: Project) => projectCall<{ data: string }>("save_project", { project });
 /** Desktop only: read dropped or picked paths (files and folders). */
 export const importPaths = (project: Project | null, paths: string[]) => invoke<Imported>("import_paths", { project, paths });

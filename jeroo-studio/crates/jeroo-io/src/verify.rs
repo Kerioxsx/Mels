@@ -44,9 +44,22 @@ pub trait CrossCheck {
     ) -> Result<Value, String> {
         Err("the Python engine is not available".into())
     }
+
+    /// Optional model assist (engine `llm.assist`, docs/PLAN.md §7.10).
+    fn llm_assist(&self, _params: Value) -> Result<Value, String> {
+        Err("the Python engine is not available".into())
+    }
 }
 
 impl CrossCheck for Engine {
+    fn llm_assist(&self, params: Value) -> Result<Value, String> {
+        self.call("llm.assist", params, Duration::from_secs(300))
+            .map_err(|e| match e {
+                EngineError::Spawn(m) => format!("the Python engine could not start ({m})"),
+                other => other.to_string(),
+            })
+    }
+
     fn sim_run(&self, code: &str, map: &str, opts: RunOptions) -> Result<Value, String> {
         let params =
             json!({ "code": code, "map": map, "max_lines": opts.max_lines, "trace": opts.trace });

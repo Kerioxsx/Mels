@@ -9,6 +9,9 @@ import ExportSheet from "../components/ExportSheet";
 import PicturesSheet from "../components/PicturesSheet";
 import AnalyzeSheet from "../components/AnalyzeSheet";
 import ReviewSheet from "../components/ReviewSheet";
+import SettingsSheet from "../components/SettingsSheet";
+import AssistSheet from "../components/AssistSheet";
+import { useAssist } from "../state/assist";
 import Toasts from "../components/Toasts";
 import JerooEditor from "../editor/JerooEditor";
 import { useStore } from "../state/store";
@@ -19,6 +22,7 @@ export default function App() {
   const playLine = s.timeline && s.pos > 0 ? s.timeline.steps[s.pos - 1]?.line ?? null : null;
 
   // Lint shortly after typing stops.
+  useEffect(() => void useAssist.getState().loadStatus(), []);
   useEffect(() => {
     window.clearTimeout(lintTimer.current);
     lintTimer.current = window.setTimeout(() => void useStore.getState().lint(), 220);
@@ -41,7 +45,7 @@ export default function App() {
         else document.querySelector<HTMLButtonElement>('button[title^="Open files"]')?.click();
         return;
       }
-      if (st.exportOpen || st.picturesOpen || st.analyzeOpen || st.reviewOpen) return;
+      if (st.exportOpen || st.picturesOpen || st.analyzeOpen || st.reviewOpen || st.settingsOpen || useAssist.getState().open) return;
       const el = e.target as HTMLElement;
       if (el.closest(".cm-editor") || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -89,6 +93,8 @@ export default function App() {
       <PicturesSheet />
       <AnalyzeSheet />
       <ReviewSheet />
+      <SettingsSheet />
+      <AssistSheet />
       <Toasts />
       <div id="announcer" className="sr-only" aria-live="polite" role="status">
         {s.announce}

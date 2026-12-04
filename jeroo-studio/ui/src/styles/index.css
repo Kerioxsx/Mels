@@ -738,6 +738,9 @@ button:disabled {
   padding: 1px 4px;
 }
 .btn-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
   padding: 2px 8px;
   border-radius: 999px;
@@ -1330,4 +1333,97 @@ button:disabled {
 
 .sheet-actions .chip {
   max-width: none;
+}
+
+/* Settings and the optional model assist (M10) */
+.settings-sheet,
+.assist-sheet {
+  width: min(720px, 100%);
+}
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+}
+.settings-h {
+  font-size: 13px;
+  font-weight: 600;
+}
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.settings-error {
+  font-size: 13px;
+  color: var(--bad);
+}
+.input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+}
+.input:focus-visible {
+  outline: 2px solid var(--accent-a);
+  outline-offset: 1px;
+}
+.assist-preview,
+.assist-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  min-height: 0;
+}
+.assist-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.assist-text {
+  max-height: 220px;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.assist-image {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.assist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.assist-explain {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rule-badge-llm {
+  margin-left: 6px;
+  border-color: color-mix(in srgb, var(--accent-a) 50%, transparent);
+  color: var(--accent-a);
+}
+.review-facts .chip {
+  max-width: none;
+}
+.review-facts .chip svg {
+  flex: none;
 }

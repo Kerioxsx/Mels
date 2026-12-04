@@ -78,6 +78,7 @@ import).
                       "required_method_name", "flower_budget", "max_jeroos", "custom"]},
     "value": {},
     "tier": {"type": ["integer", "null"], "description": "credit tier the rule was listed under (80, 90, 100)"},
+    "provenance": {"type": "string", "description": "optional; \"llm\" for a model suggestion (M10)"},
     "source_text": {"type": "string"},
     "page": {"type": ["integer", "null"], "minimum": 1},
     "confidence": {"type": "number", "minimum": 0, "maximum": 1},
@@ -152,10 +153,38 @@ How a picture is read:
 `confidence` per cell is the margin between the nearest and second nearest
 tile, `(d2 - d1) / d2`; cells under 0.35 are `uncertain`.
 
+### `llm.assist` (optional, M10)
+
+Params: `{task, model?, dry_run?, key?, confirm?, ...}` where `task` is
+
+- `"rules"`: `data` (PDF, base64), optional `pages` (numbers). Without
+  `pages`, only pages whose text holds rule words are sent; a page read by
+  OCR is also sent as its picture.
+- `"figure"`: `data`, `page`, `map_name`, `map_text` (the `.jev`). The page
+  is sent as a picture.
+- `"explain"`: `rules` (descriptions), `problems`, `code`. No PDF.
+
+`dry_run` (default `true`) returns `{preview}`: `{model, system, parts:
+[{type: "text", text} | {type: "image", bytes}], bytes, digest,
+destination}`. Nothing is sent. To send, call again with `dry_run: false`,
+`key`, and `confirm` set to the preview's `digest`; a different request
+(or no digest) is refused with `-32602`. The reply is
+
+```json
+{"task": "rules", "model": "claude-opus-5-5", "digest": "…", "provenance": "llm",
+ "rules": [Rule], "dropped": ["suggestion 2: pick_at needs a cell on the island"]}
+```
+
+with `goal` (a `MapGoal`, `source: "llm"`) and `notes` for `figure`, and
+`explanation: {summary, steps}` for `explain`. Suggested rules always have
+`confirmed: false`. The key is never echoed, even inside error messages.
+With `JEROO_LLM_MOCK` set to a JSON file of answers keyed by task, no
+network call is made (tests).
+
 ## Planned
 
 `pdf.analyze`, `tiles.calibrate`,
-`verify.run`, `llm.assist`, `job.cancel`, and the `progress`
+`verify.run`, `job.cancel`, and the `progress`
 notification, as specified in PLAN.md §6. Each gets a full JSON Schema here
 when its milestone lands.
 
@@ -255,3 +284,25 @@ which rule stood in the way.
 `run_sim` sends at most 200,000 trace steps. Past that, `line` events are
 dropped first, then the trace is cut; `trace_note` says which, and the final
 island and Jeroos stay exact.
+
+### Model assist (M10)
+
+| Command | Args | Reply |
+|---|---|---|
+| `assist_status` | none | `{enabled, model, has_key, store, store_error}` |
+| `assist_settings` | `{enabled?, model?}` | status |
+| `assist_set_key` | `{key}` | status (the key is never returned) |
+| `assist_clear_key` | none | status |
+| `assist_preview` | `{assignment, ask}` | the engine's preview (works while off; no key needed) |
+| `assist_run` | `{assignment, ask, digest}` | `Suggestions` (refused while off, without a key, or for a changed request) |
+| `assist_accept` | `{assignment, suggestions, rules: [id], goal: bool}` | `{assignment}` |
+
+`ask` is `{task: "rules" | "figure" | "explain", page?, map?, problems?, code?}`.
+`Suggestions` is `{task, model, provenance: "llm", rules, known, goal,
+explanation, dropped, notes}`; `known` lists suggested rules the assignment
+already has. Accepting adds the picked rules unconfirmed and, when `goal`
+is true, puts the suggested goal in place with `source: "user"`. Settings
+live in `settings.json` in the app's config folder (`%APPDATA%\JerooStudio`,
+`~/Library/Application Support/JerooStudio`, `~/.config/jeroo-studio`, or
+`JEROO_CONFIG_DIR`); the key is in the OS credential store under service
+"Jeroo Studio", never in that file.

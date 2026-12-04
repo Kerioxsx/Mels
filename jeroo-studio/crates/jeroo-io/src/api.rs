@@ -1,6 +1,7 @@
 //! Project commands for the UI, shared by the Tauri commands and the
 //! `jeroo api` CLI (browser bridge). Bytes travel as base64 strings.
 
+use crate::assist;
 use crate::figures::read_pictures;
 use crate::project::{import, Assignment, InFile, Project};
 use crate::verify::{
@@ -31,6 +32,13 @@ pub const COMMANDS: &[&str] = &[
     "read_figures",
     "solve",
     "pdf_page",
+    "assist_status",
+    "assist_settings",
+    "assist_set_key",
+    "assist_clear_key",
+    "assist_preview",
+    "assist_run",
+    "assist_accept",
 ];
 
 pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, String> {
@@ -90,6 +98,50 @@ pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, Strin
             let page: Option<u32> = arg(args, "page")?;
             let pdf = a.pdf.as_ref().ok_or("this assignment has no PDF")?;
             cc.pdf_page(&pdf.data, page.unwrap_or(1))
+        }
+        "assist_status" => Ok(to(&assist::status())),
+        "assist_settings" => {
+            let mut s = assist::load_settings();
+            if let Some(on) = arg::<Option<bool>>(args, "enabled")? {
+                s.enabled = on;
+            }
+            if let Some(m) = arg::<Option<String>>(args, "model")? {
+                let m = m.trim();
+                s.model = if m.is_empty() {
+                    assist::DEFAULT_MODEL.into()
+                } else {
+                    m.into()
+                };
+            }
+            assist::save_settings(&s)?;
+            Ok(to(&assist::status()))
+        }
+        "assist_set_key" => {
+            assist::set_key(&arg::<String>(args, "key")?)?;
+            Ok(to(&assist::status()))
+        }
+        "assist_clear_key" => {
+            assist::clear_key()?;
+            Ok(to(&assist::status()))
+        }
+        "assist_preview" => assist::preview(
+            &arg::<Assignment>(args, "assignment")?,
+            &arg::<assist::Ask>(args, "ask")?,
+            cc,
+        ),
+        "assist_run" => Ok(to(&assist::run(
+            &arg::<Assignment>(args, "assignment")?,
+            &arg::<assist::Ask>(args, "ask")?,
+            &arg::<String>(args, "digest")?,
+            cc,
+        )?)),
+        "assist_accept" => {
+            let mut a: Assignment = arg(args, "assignment")?;
+            let s: assist::Suggestions = arg(args, "suggestions")?;
+            let ids: Vec<String> = arg::<Option<Vec<String>>>(args, "rules")?.unwrap_or_default();
+            let goal: bool = arg::<Option<bool>>(args, "goal")?.unwrap_or(false);
+            assist::accept(&mut a, &s, &ids, goal);
+            Ok(json!({ "assignment": a }))
         }
         "save_project" => {
             Ok(json!({ "data": b64(&save_project(&arg::<Project>(args, "project")?)?) }))

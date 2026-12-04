@@ -173,6 +173,7 @@ function RuleChip({
             label
           )}
           {r.tier != null && <span className="rule-badge">{r.tier}%</span>}
+          {r.provenance === "llm" && <span className="rule-badge rule-badge-llm" title="Suggested by the model assist">model</span>}
           {!r.confirmed && <span className={`rule-badge ${low ? "rule-badge-low" : ""}`} title="How sure the reader is">{Math.round(r.confidence * 100)}% sure</span>}
         </span>
         <span className="rule-actions">

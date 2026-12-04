@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, RotateCcw, Trash2, X } from "lucide-react";
+import { Bot, Check, ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, RotateCcw, Trash2, X } from "lucide-react";
 import { activeAssignment, useStore } from "../state/store";
+import { useAssist } from "../state/assist";
 import { pdfPage, type Dir, type MapGoal, type PdfPage, type Rule } from "../lib/api";
 import { describeRule } from "./RulesPanel";
 import { useDialog } from "./useDialog";
@@ -34,6 +35,9 @@ export default function ReviewSheet() {
   const a = useStore((s) => activeAssignment(s));
   const editRules = useStore((s) => s.editRules);
   const openPictures = useStore((s) => s.setPicturesOpen);
+  const activeMap = useStore((s) => s.activeMap);
+  const assistOn = useAssist((s) => !!s.status?.enabled);
+  const startAssist = useAssist((s) => s.start);
   const close = useCallback(() => setOpen(false), [setOpen]);
   const dialog = useDialog(open, close);
   const [pageNo, setPageNo] = useState(1);
@@ -146,7 +150,14 @@ export default function ReviewSheet() {
           </section>
 
           <section className="review-facts" aria-label="What was read">
-            <h3 className="facts-title">Rules ({rules.length})</h3>
+            <h3 className="facts-title flex items-center gap-2">
+              Rules ({rules.length})
+              {assistOn && a.pdf && (
+                <button type="button" className="btn-mini ml-auto" onClick={() => void startAssist({ task: "rules" })}>
+                  <Bot size={13} aria-hidden /> Ask the model
+                </button>
+              )}
+            </h3>
             {a.rules_note && <p className="text-xs text-[var(--warn)]">{a.rules_note}</p>}
             <ul className="facts-rules">
               {rules.map((r) => (
@@ -154,6 +165,7 @@ export default function ReviewSheet() {
                   <button type="button" className="link text-left" onClick={() => goTo(r)} aria-label={`${describeRule(r)}, show on page ${r.page ?? 1}`}>
                     {describeRule(r)}
                   </button>
+                  {r.provenance === "llm" && <span className="rule-badge rule-badge-llm">model</span>}
                   <span className="text-xs text-[var(--text-dim)]">
                     {" "}
                     {r.tier ? `${r.tier}% · ` : ""}p. {r.page ?? "?"}
@@ -172,6 +184,16 @@ export default function ReviewSheet() {
               ))}
             </ul>
             <GoalPanel />
+            {assistOn && a.pdf && (
+              <button
+                type="button"
+                className="chip self-start"
+                onClick={() => void startAssist({ task: "figure", page: pageNo, map: activeMap ?? a.maps[0]?.name })}
+                disabled={!a.maps.length}
+              >
+                <Bot size={14} aria-hidden /> Ask the model to read the pictures on page {pageNo}
+              </button>
+            )}
             {a.pdf && (
               <button
                 type="button"

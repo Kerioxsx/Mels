@@ -9,6 +9,9 @@ export function useDialog(open: boolean, close: () => void) {
     const back = document.activeElement as HTMLElement | null;
     const t = window.setTimeout(() => ref.current?.querySelector<HTMLElement>("[data-autofocus], button")?.focus(), 30);
     const onKey = (e: KeyboardEvent) => {
+      // Only the dialog on top answers (one sheet can open another).
+      const backs = document.querySelectorAll(".sheet-backdrop");
+      if (ref.current && backs.length && backs[backs.length - 1] !== ref.current.parentElement) return;
       if (e.key === "Escape") {
         e.preventDefault();
         close();

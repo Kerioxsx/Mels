@@ -106,7 +106,7 @@ class Alignment:
     ambiguous: bool
 
     def to_json(self) -> dict:
-        return {"dr": self.dr, "dc": self.dc, "score": round(self.score, 4), "margin": round(self.margin, 4), "ambiguous": self.ambiguous}
+        return {"dr": int(self.dr), "dc": int(self.dc), "score": round(float(self.score), 4), "margin": round(float(self.margin), 4), "ambiguous": bool(self.ambiguous)}
 
 
 def align(feats: np.ndarray, labels: np.ndarray) -> Alignment:
@@ -120,7 +120,7 @@ def align(feats: np.ndarray, labels: np.ndarray) -> Alignment:
     results.sort()
     best, second = results[0], results[1]
     margin = second[0] - best[0]
-    return Alignment(best[1], best[2], best[0], margin, margin < 0.01)
+    return Alignment(int(best[1]), int(best[2]), float(best[0]), float(margin), bool(margin < 0.01))
 
 
 @dataclass
@@ -167,20 +167,40 @@ class Model:
             pen.append(0.0)
         return np.array(xs), np.array(ys), np.array(pen, np.float32)
 
-    def classify(self, feats: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """(classes [-1 = Jeroo], confidence 0..1, distance to nearest example)."""
+    def classify(self, feats: np.ndarray, adapt: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """(classes [-1 = Jeroo], confidence 0..1, distance to nearest example).
+
+        adapt: a second pass that also learns from this picture's own cells
+        (labelled by the first pass), so a picture printed a little
+        differently from the one the examples came from still reads with
+        confidence. A cell never counts as an example for itself."""
         X, Y, P = self._arrays()
         f = feats.reshape(-1, feats.shape[-1])
-        d = np.sqrt(np.maximum((f * f).sum(1)[:, None] + (X * X).sum(1)[None, :] - 2 * f @ X.T, 0)) + P[None, :]
-        labels = sorted(set(Y.tolist()))
-        per = np.stack([d[:, Y == k].min(1) for k in labels], axis=1)  # [cells, classes]
-        order = np.argsort(per, axis=1)
-        best = per[np.arange(len(f)), order[:, 0]]
-        second = per[np.arange(len(f)), order[:, 1]] if per.shape[1] > 1 else best + 1.0
-        cls = np.array(labels)[order[:, 0]].astype(np.int8)
-        conf = np.clip((second - best) / (second + 1e-6), 0, 1).astype(np.float32)
+        d = _dist(f, X) + P[None, :]
+        cls, conf, best = _nearest(d, Y)
+        if adapt and len(f) > 1:
+            pen = {"seed": 0.3, "map": 0.05}.get(self.source, 0.0) if self.taught else 0.0
+            own = _dist(f, f) + pen
+            np.fill_diagonal(own, np.inf)
+            cls, conf, best = _nearest(np.concatenate([d, own], 1), np.concatenate([Y, cls]))
         shape = feats.shape[:2]
         return cls.reshape(shape), conf.reshape(shape), best.reshape(shape).astype(np.float32)
+
+
+def _dist(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    return np.sqrt(np.maximum((a * a).sum(1)[:, None] + (b * b).sum(1)[None, :] - 2 * a @ b.T, 0))
+
+
+def _nearest(d: np.ndarray, Y: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    labels = sorted(set(Y.tolist()))
+    per = np.stack([d[:, Y == k].min(1) for k in labels], axis=1)  # [cells, classes]
+    order = np.argsort(per, axis=1)
+    n = np.arange(len(d))
+    best = per[n, order[:, 0]]
+    second = per[n, order[:, 1]] if per.shape[1] > 1 else best + 1.0
+    cls = np.array(labels)[order[:, 0]].astype(np.int8)
+    conf = np.clip((second - best) / (second + 1e-6), 0, 1).astype(np.float32)
+    return cls, conf, best
 
 
 def calibrate(feats: np.ndarray, labels: np.ndarray, al: Alignment) -> tuple[Model, list[tuple[int, int]]]:

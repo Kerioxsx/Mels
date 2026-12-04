@@ -27,6 +27,17 @@ pub trait CrossCheck {
     fn pdf_rules(&self, _pdf: &[u8]) -> Result<Value, String> {
         Err("the Python engine is not available".into())
     }
+
+    /// Island pictures of a lab PDF (engine `vision.read`).
+    fn vision_read(
+        &self,
+        _pdf: &[u8],
+        _maps: &Value,
+        _examples: &Value,
+        _images: bool,
+    ) -> Result<Value, String> {
+        Err("the Python engine is not available".into())
+    }
 }
 
 impl CrossCheck for Engine {
@@ -38,6 +49,26 @@ impl CrossCheck for Engine {
                 EngineError::Spawn(m) => format!("the Python engine could not start ({m})"),
                 other => other.to_string(),
             })
+    }
+
+    fn vision_read(
+        &self,
+        pdf: &[u8],
+        maps: &Value,
+        examples: &Value,
+        images: bool,
+    ) -> Result<Value, String> {
+        use base64::Engine as _;
+        let data = base64::engine::general_purpose::STANDARD.encode(pdf);
+        self.call(
+            "vision.read",
+            json!({ "data": data, "maps": maps, "examples": examples, "images": images }),
+            Duration::from_secs(180),
+        )
+        .map_err(|e| match e {
+            EngineError::Spawn(m) => format!("the Python engine could not start ({m})"),
+            other => other.to_string(),
+        })
     }
 
     fn pdf_rules(&self, pdf: &[u8]) -> Result<Value, String> {
@@ -218,6 +249,7 @@ pub fn verify_assignment(a: &Assignment, cc: &dyn CrossCheck) -> VerifyReport {
             "No code yet",
             Some("Write or import a .jsc for this assignment.".into()),
         ));
+        checks.extend(picture_check(a));
         return VerifyReport::finish(&a.name, checks, counts);
     };
     let source = code_file.text();
@@ -230,6 +262,7 @@ pub fn verify_assignment(a: &Assignment, cc: &dyn CrossCheck) -> VerifyReport {
                 "Code does not compile",
                 Some(e.to_string()),
             ));
+            checks.extend(picture_check(a));
             return VerifyReport::finish(&a.name, checks, counts);
         }
     };
@@ -352,6 +385,7 @@ pub fn verify_assignment(a: &Assignment, cc: &dyn CrossCheck) -> VerifyReport {
         }
     }
     checks.extend(rule_checks(a, &prog, &runs));
+    checks.extend(picture_check(a));
     checks.push(check(
         "goal",
         Status::Skip,
@@ -497,6 +531,51 @@ fn dynamic_rule(
             "checked against the goal once goals are read from the pictures (M7)".into(),
         ),
     }
+}
+
+/// How the island pictures were read. Never blocks export: goals are not
+/// built from the pictures until M7.
+fn picture_check(a: &Assignment) -> Option<Check> {
+    if a.pdf.is_none() || (a.figures.is_empty() && a.figures_note.is_none()) {
+        return None;
+    }
+    if a.figures.is_empty() {
+        return Some(check(
+            "pictures",
+            Status::Warn,
+            "No island pictures read",
+            a.figures_note.clone(),
+        ));
+    }
+    let unsure = a.figures.iter().any(|f| {
+        !f.uncertain.is_empty() || f.align["ambiguous"].as_bool().unwrap_or(false) || !f.calibrated
+    });
+    Some(check(
+        "pictures",
+        if unsure { Status::Warn } else { Status::Pass },
+        "Island pictures read",
+        Some(crate::figures::summary(&a.figures)),
+    ))
+}
+
+/// Read the island pictures of every assignment whose PDF, maps or taught
+/// examples changed since they were last read.
+pub fn read_all_pictures(p: &mut Project, cc: &dyn CrossCheck) -> Vec<String> {
+    let mut notes = Vec::new();
+    for a in &mut p.assignments {
+        if a.pdf.is_none() || a.figures_from == crate::figures::source_key(a) {
+            continue;
+        }
+        match crate::figures::read_pictures(a, cc, false) {
+            Ok(f) if f.is_empty() => {}
+            Ok(f) => notes.push(format!("{}: {} read", a.name, crate::figures::summary(&f))),
+            Err(e) => {
+                a.figures_from = crate::figures::source_key(a);
+                a.figures_note = Some(e.clone());
+            }
+        }
+    }
+    notes
 }
 
 /// Read rules from each assignment's PDF that has not been read yet (or

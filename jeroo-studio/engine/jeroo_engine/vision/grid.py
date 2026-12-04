@@ -37,7 +37,7 @@ class Lattice:
         return int(round(x0)), int(round(y0)), int(round(x0 + self.pitch)), int(round(y0 + self.pitch))
 
     def to_json(self) -> dict:
-        return {k: (round(v, 3) if isinstance(v, float) else v) for k, v in self.__dict__.items()}
+        return {k: (round(float(v), 3) if isinstance(v, (float, np.floating)) else int(v)) for k, v in self.__dict__.items()}
 
 
 def frame_color(rgb: np.ndarray) -> np.ndarray | None:

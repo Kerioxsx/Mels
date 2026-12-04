@@ -72,6 +72,17 @@ pub struct Assignment {
     /// Why the PDF could not be read, if it could not.
     #[serde(default)]
     pub rules_note: Option<String>,
+    /// Island pictures read from the PDF (M6).
+    #[serde(default)]
+    pub figures: Vec<crate::figures::Figure>,
+    /// Cells the user taught or corrected on the pictures.
+    #[serde(default)]
+    pub examples: Vec<crate::figures::Example>,
+    /// What the pictures were read from (PDF, maps, examples).
+    #[serde(default)]
+    pub figures_from: Option<String>,
+    #[serde(default)]
+    pub figures_note: Option<String>,
 }
 
 impl Assignment {
@@ -85,6 +96,10 @@ impl Assignment {
             target_tier: None,
             rules_from: None,
             rules_note: None,
+            figures: vec![],
+            examples: vec![],
+            figures_from: None,
+            figures_note: None,
         }
     }
 

@@ -1,9 +1,11 @@
 //! Project commands for the UI, shared by the Tauri commands and the
 //! `jeroo api` CLI (browser bridge). Bytes travel as base64 strings.
 
+use crate::figures::read_pictures;
 use crate::project::{import, Assignment, InFile, Project};
 use crate::verify::{
-    export_jsc, export_zip, plan_export, read_rules, verify_assignment, CrossCheck,
+    export_jsc, export_zip, plan_export, read_all_pictures, read_rules, verify_assignment,
+    CrossCheck,
 };
 use crate::zipio::save_project;
 use base64::Engine as _;
@@ -26,6 +28,7 @@ pub const COMMANDS: &[&str] = &[
     "export_jsc",
     "save_project",
     "read_rules",
+    "read_figures",
 ];
 
 pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, String> {
@@ -35,6 +38,8 @@ pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, Strin
             let files: Vec<InFile> = arg(args, "files")?;
             let mut out = import(project.unwrap_or_default(), files);
             let notes = read_rules(&mut out.project, cc);
+            out.notes.extend(notes);
+            let notes = read_all_pictures(&mut out.project, cc);
             out.notes.extend(notes);
             Ok(to(&out))
         }
@@ -67,6 +72,12 @@ pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, Strin
             let mut project: Project = arg(args, "project")?;
             let notes = read_rules(&mut project, cc);
             Ok(json!({ "project": project, "notes": notes }))
+        }
+        "read_figures" => {
+            let mut a: Assignment = arg(args, "assignment")?;
+            let images: Option<bool> = arg(args, "images")?;
+            let figures = read_pictures(&mut a, cc, images.unwrap_or(true))?;
+            Ok(json!({ "assignment": a, "figures": figures }))
         }
         "save_project" => {
             Ok(json!({ "data": b64(&save_project(&arg::<Project>(args, "project")?)?) }))

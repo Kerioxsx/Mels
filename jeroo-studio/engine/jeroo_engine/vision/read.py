@@ -265,7 +265,7 @@ def read_figures(data: bytes, maps: dict[str, str], examples: list[dict] | None 
             lat, fe = lats[key], feats[key]
             taught = taught_by_fig.get((f.page, f.index), {})
             al = T.align(fe, lab) if lab is not None else _frame_alignment(lat)
-            cls_, conf, _ = m.classify(fe)
+            cls_, conf, _ = m.classify(fe, adapt=model is not None)
             for (r, c), cls in taught.items():
                 if 0 <= r < lat.rows and 0 <= c < lat.cols:
                     cls_[r, c] = -1 if cls.startswith("jeroo") else T.CLASSES.index(cls)

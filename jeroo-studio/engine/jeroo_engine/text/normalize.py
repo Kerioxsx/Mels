@@ -11,7 +11,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-BULLETS_1 = "●•▪■◆►-*"
+# Bullet glyphs as PDFs deliver them: "·" from base-14 fonts, U+F0B7 and
+# U+F0A7 from Word's Symbol and Wingdings bullets.
+BULLETS_1 = "●•·‣⁃▪■◆►\uf0b7\uf0a7-*"
 BULLETS_2 = "○◦▫□"
 
 _TRANS = str.maketrans({

@@ -356,7 +356,7 @@ pub fn verify_assignment(a: &Assignment, cc: &dyn CrossCheck) -> VerifyReport {
         "goal",
         Status::Skip,
         "Goal not checked",
-        Some("Reading the goal from the PDF arrives with PDF analysis (M5 to M7).".into()),
+        Some("Reading the goal from the island pictures arrives with M6 and M7.".into()),
     ));
     VerifyReport::finish(&a.name, checks, counts)
 }
@@ -540,6 +540,13 @@ pub fn read_rules(p: &mut Project, cc: &dyn CrossCheck) -> Vec<String> {
                 a.rules_note = (!page_notes.is_empty()).then(|| page_notes.join("; "));
             }
             Err(e) => {
+                // "engine error -32602: cannot read PDF: …" -> "cannot read PDF: …"
+                let e = match e.strip_prefix("engine error ") {
+                    Some(rest) => rest
+                        .split_once(": ")
+                        .map_or(e.clone(), |(_, m)| m.to_string()),
+                    None => e,
+                };
                 notes.push(format!("{}: rules not read ({e})", a.name));
                 a.rules_note = Some(e);
             }

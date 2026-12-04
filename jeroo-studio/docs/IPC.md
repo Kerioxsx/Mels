@@ -43,9 +43,74 @@ Reference simulation for the export gate's cross-check. Params
 `jeroo batch` prints: `{"compile_error": …}`, `{"map_error": "…"}` or
 `{"result": RunResult}`. Rust compares it with its own run as JSON values.
 
+### `pdf.text`
+
+Params `{data: base64 PDF, ocr?: true}`. Result `{pages: [{page, text,
+source: "native"|"ocr"|"none", confidence, notes: [string]}]}`. A page with
+under 40 characters of text and an image covering at least a quarter of it
+is treated as scanned and read with RapidOCR at 300 dpi (`source: "ocr"`,
+mean line confidence). Without RapidOCR installed the page gets
+`source: "none"` and a note instead of an error. PyMuPDF missing is error
+`-32603`; an unreadable PDF or bad base64 is `-32602`.
+
+### `rules.extract`
+
+Params `{text}` or `{pages: [string]}`. Result `{rules: [Rule], uncertain:
+[{text, page, reason}]}`.
+
+### `pdf.rules`
+
+Params as `pdf.text`. Result `{rules, uncertain, pages: [{page, source,
+confidence, notes}]}`: text and rules of one PDF in one call (used on
+import).
+
+### `Rule`
+
+```json
+{
+  "type": "object",
+  "required": ["id", "kind", "value", "tier", "source_text", "page", "confidence", "confirmed"],
+  "properties": {
+    "id": {"type": "string"},
+    "kind": {"enum": ["max_uses", "ban_construct", "require_construct", "single_loop_entry",
+                      "start_end_positions", "stop_at_end", "same_code_all_maps", "pick_at",
+                      "plant_at", "map_files", "max_lines_main", "max_lines_method",
+                      "required_method_name", "flower_budget", "max_jeroos", "custom"]},
+    "value": {},
+    "tier": {"type": ["integer", "null"], "description": "credit tier the rule was listed under (80, 90, 100)"},
+    "source_text": {"type": "string"},
+    "page": {"type": ["integer", "null"], "minimum": 1},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "confirmed": {"type": "boolean"}
+  }
+}
+```
+
+`value` by kind:
+
+| kind | value | checked by |
+|---|---|---|
+| `max_uses` | `{item, max}`; item is `while`, `if`, `elif`, `else`, an action (`hop()`, `turn(LEFT)`, `turn()` = any turn) or a sensor (`isFlower(HERE)`, `isWater()` = any argument) | source count, call sites expanded (below) |
+| `ban_construct` / `require_construct` | `"while"`, `"if"`, `"elif"`, `"else"` | source count |
+| `single_loop_entry` | `null` | no `while` runs inside another loop or is reached from two call sites |
+| `max_lines_main` / `max_lines_method` | `{max}` | statement lines (`elif`/`else` headers count) |
+| `required_method_name` | `"name"` | method exists |
+| `max_jeroos` | `{max}` | `Jeroo(...)` constructions in main |
+| `same_code_all_maps` | `null` | finishes on every map of the assignment |
+| `map_files` | `["A.jev", ...]` | warns if a listed map is missing |
+| `pick_at` / `plant_at` | `[row, col]` | final island of each run (pick: maps that start with a flower there) |
+| `start_end_positions`, `stop_at_end`, `flower_budget` | `null` / `{max}` | skipped until goals are read (M7) |
+| `custom` | `null` | by the user; shown as a warning once confirmed |
+
+Usage counting follows the labs' wording: "having the hop() in another
+action and then calling that action counts as using more than one hop()".
+Each call of a method counts that method's uses again, starting from main;
+a method main never calls counts once; a method that calls itself makes the
+count fail. Sensors are counted in `while` and `if`/`elif` conditions.
+
 ## Planned
 
-`pdf.analyze`, `rules.extract`, `figures.read`, `tiles.calibrate`,
+`pdf.analyze`, `figures.read`, `tiles.calibrate`,
 `plan.solve`, `verify.run`, `llm.assist`, `job.cancel`, and the `progress`
 notification, as specified in PLAN.md §6. Each gets a full JSON Schema here
 when its milestone lands.
@@ -74,6 +139,7 @@ command, `project_api {cmd, args}`). File bytes are base64.
 | `export_zip` | `{project, force?}` | `{plan, forced, zip: base64 \| null}`: `zip` is null when refused |
 | `export_jsc` | `{assignment, force?}` | `{report, text: string \| null}` |
 | `save_project` | `{project}` | `{data: base64}` (a `.jstudio` file) |
+| `read_rules` | `{project}` | `{project, notes}`: reads rules from each PDF not read yet (also done by `import_files`) |
 
 Desktop only: `import_paths {project?, paths}` reads files and folders
 (recursively, skipping hidden entries) and imports them; `write_file
@@ -85,8 +151,15 @@ Desktop only: `import_paths {project?, paths}` reads files and folders
 the assignment has at least one valid map, the code finishes on every map
 without crashing, erroring or hitting the step limit, and the Python
 reference simulator returns exactly the same result on every map. Removing
-comments or converting the layout is a warning (export does it). The goal
-check is skipped until PDF analysis exists (M5 to M7). Extra `.jsc` files
+comments or converting the layout is a warning (export does it).
+
+Rules (M5): each rule that applies to the target credit tier (the
+assignment's `target_tier`, default the highest tier listed; untiered rules
+always apply) is a check `rule:<id>`. An unconfirmed rule fails ("Confirm
+rule: ..."), so every rule read from a PDF must be confirmed, edited or
+deleted before export. A confirmed rule passes or fails by the table above.
+Rules above the target tier are `skip`. The goal check is skipped until
+goals are read from the pictures (M6, M7). Extra `.jsc` files
 must compile. "Export anyway" writes the same files and returns
 `forced: true`.
 

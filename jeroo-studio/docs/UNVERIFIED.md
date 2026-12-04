@@ -38,6 +38,9 @@ five real solutions from `Jeroo_Assignments.zip` on their real maps:
 | U12 | `W` (water) cells inside the island in `.jev` | Parsed as water; hopping in crashes | Already in RealMaze.jev, so parsing is real; crash-on-entry follows from the lab text but no crash sample yet |
 | U14 | Extra folders in the course zip (`All_In_One/All.jsc`) | Kept and exported as extra files; extra code must compile and is rewritten native, but is not run (no map is paired with it) | What `All.jsc` is for: if it should pass on some map, which one |
 | U15 | Dates of new or changed files in an exported zip | Current time in UTC (zip dates carry no time zone; the course zip's dates look like local time) | Whether local time matters to the course |
+| U16 | How "uses" are counted for limits like "only one hop()" | Each call site of a method counts that method's uses again (from main); uncalled methods count once; sensors count inside `while`/`if`/`elif` conditions | A graded example where a helper method is called more than once |
+| U17 | Credit tiers | Tier N's rules include every lower tier's ("do everything for 80% plus"); untiered rules always apply; export checks the chosen tier, default the highest | Whether a lab ever lists tiers that are not cumulative |
+| U18 | "Start the loop one time" | No `while` runs inside another loop (directly or through calls) and none is reached from two call sites | A graded example |
 | U13 | What "executed line" means for the 3,000,000 limit | Each statement, and each `if`/`elif`/`while` test, counts 1 | Jeroo's own counter |
 
 ## Notes about the uploaded files
@@ -51,3 +54,9 @@ five real solutions from `Jeroo_Assignments.zip` on their real maps:
   `beautify_with_row_first_constructors_outlines_the_cross`). The file is a
   good style sample (small reusable methods, `def main():` wrapper); only its
   numbers are swapped.
+
+- The course's `Harvester.jsc` uses `isFlower(HERE)` twice (the `while`
+  condition and the `if`). Harvester 2's 100% tier allows one, so with every
+  rule confirmed the gate passes it for 90% credit and fails it for 100%
+  (test `course_solutions_meet_their_lab_rules`). The other three course
+  solutions meet every rule of their lab sheets.

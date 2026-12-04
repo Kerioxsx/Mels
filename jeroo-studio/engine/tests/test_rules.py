@@ -31,6 +31,11 @@ def test_normalize_joins_bullets_and_strips_zero_width():
     ]
 
 
+def test_bullet_variants():
+    items = items_from_pages(["\u00b7 Use only one hop()\n\uf0b7 No elif\n\u2023 x\n"])
+    assert [i.level for i in items] == [1, 1, 1]
+
+
 @pytest.mark.parametrize("sentence,expected", SENTENCES, ids=[s[0][:40] for s in SENTENCES])
 def test_sentence(sentence, expected):
     got = [[k, v] for k, v in rules_in(sentence)]

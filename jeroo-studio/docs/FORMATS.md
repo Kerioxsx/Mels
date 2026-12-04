@@ -87,8 +87,19 @@ A zip holding one `project.json`:
     {"name": "Harvester",
      "pdf": {"name": "05a.Harvester_2_1.pdf", "data": "<base64>", "modified": {"year": 2026, "month": 12, "day": 2, "hour": 9, "minute": 31, "second": 54}},
      "maps": [{"name": "Harvester2a.jev", "data": "<base64>", "modified": null}],
-     "code": {"name": "Harvester.jsc", "data": "<base64>", "modified": null}}
+     "code": {"name": "Harvester.jsc", "data": "<base64>", "modified": null},
+     "rules": [{"id": "r7", "kind": "max_uses", "value": {"item": "hop()", "max": 1}, "tier": 90,
+                "source_text": "Use only one hop() - ...", "page": 1, "confidence": 0.9, "confirmed": true}],
+     "target_tier": 90,
+     "rules_from": "3f1c0d2a9b8e7f60",
+     "rules_note": null}
   ],
   "extras": [{"name": "All_In_One/All.jsc", "data": "<base64>", "modified": null}]
 }
 ```
+
+`rules`, `target_tier`, `rules_from` and `rules_note` were added in M5 and
+default to empty, so version 1 files from M4 still open. `rules_from` is a
+fingerprint of the PDF the rules were read from; a changed PDF is read
+again (and its rules replaced), an unchanged one is not. The `Rule` shape is
+in IPC.md.

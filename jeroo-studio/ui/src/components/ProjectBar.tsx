@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDashed, CircleX, FileText, Image as ImageIcon, Loader2, Map as MapIcon } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleX, FileText, Image as ImageIcon, Loader2, Map as MapIcon, Wand2 } from "lucide-react";
 import { sortedAssignments, useStore } from "../state/store";
 
 /** One tab per assignment, with its verification state, plus the map picker. */
@@ -10,6 +10,8 @@ export default function ProjectBar() {
   const select = useStore((s) => s.select);
   const selectMap = useStore((s) => s.selectMap);
   const openPictures = useStore((s) => s.setPicturesOpen);
+  const solve = useStore((s) => s.solveActive);
+  const solving = useStore((s) => s.solving);
   const list = sortedAssignments(project);
   const current = list.find((a) => a.name === active);
 
@@ -68,6 +70,18 @@ export default function ProjectBar() {
                 const n = (current.figures ?? []).reduce((k, f) => k + f.uncertain.length, 0);
                 return n ? <span className="rule-badge rule-badge-low">{n} to check</span> : null;
               })()}
+            </button>
+          )}
+          {(current.goals?.length ?? 0) > 0 && (
+            <button
+              type="button"
+              className="chip"
+              onClick={() => void solve()}
+              disabled={solving}
+              aria-busy={solving}
+              title="Plan code that meets the goal in the pictures and the lab's rules"
+            >
+              {solving ? <Loader2 size={14} className="spin" aria-hidden /> : <Wand2 size={14} aria-hidden />} Solve
             </button>
           )}
           {current.maps.length > 1 ? (

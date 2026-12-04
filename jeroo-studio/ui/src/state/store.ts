@@ -2,8 +2,8 @@
 // outside React so animation frames never re-render components.
 import { create } from "zustand";
 import {
-  importFiles, importPaths, parseJsc, readFigures, runSim, saveProjectFile, verifyAssignment,
-  type Assignment, type Example, type Figure, type Imported, type InFile, type ParseReply, type Project, type Rule, type VerifyReport,
+  importFiles, importPaths, parseJsc, readFigures, runSim, saveProjectFile, solveAssignment, verifyAssignment,
+  type Assignment, type Example, type Figure, type Imported, type InFile, type ParseReply, type Project, type Rule, type Solved, type VerifyReport,
 } from "../lib/api";
 import { b64ToText, saveBytes, textToB64 } from "../lib/files";
 import { Timeline, describe } from "../sim/model";
@@ -51,6 +51,11 @@ type State = {
   pictures: Figure[] | null;
   picturesBusy: boolean;
   picturesError: string | null;
+  /** Last planner result, for the assignment it was made for. */
+  solved: { assignment: string; result: Solved } | null;
+  solving: boolean;
+  /** Editor text before "Use this code", for Undo. */
+  beforeSolve: { assignment: string; source: string } | null;
 
   importInFiles: (files: InFile[]) => Promise<void>;
   importDesktopPaths: (paths: string[]) => Promise<void>;
@@ -68,6 +73,12 @@ type State = {
   teachPicture: (ex: Example) => Promise<void>;
   /** Remove every taught cell of the active assignment. */
   forgetTeaching: () => Promise<void>;
+  /** Plan code for the active assignment from its goals and rules. */
+  solveActive: () => Promise<void>;
+  /** Put the planned code in the editor (Undo restores the old text). */
+  useSolved: () => void;
+  undoSolved: () => void;
+  dismissSolved: () => void;
   toast: (text: string, tone?: Toast["tone"], detail?: string[]) => void;
   dismissToast: (id: number) => void;
 
@@ -134,6 +145,9 @@ export const useStore = create<State>((set, get) => ({
   pictures: null,
   picturesBusy: false,
   picturesError: null,
+  solved: null,
+  solving: false,
+  beforeSolve: null,
 
   setSource: (source) => {
     const { project, active } = get();
@@ -189,6 +203,7 @@ export const useStore = create<State>((set, get) => ({
       anim: null,
       parse: null,
       pictures: null,
+      solved: get().solved?.assignment === name ? get().solved : null,
       announce: `Opened ${name}.`,
     });
     void get().lint();
@@ -266,6 +281,43 @@ export const useStore = create<State>((set, get) => ({
     const a = activeAssignment(get());
     if (a) await readPictures({ ...a, examples: [] });
   },
+
+  solveActive: async () => {
+    const a = activeAssignment(get());
+    if (!a || get().solving) return;
+    set({ solving: true, announce: `Planning code for ${a.name}…` });
+    try {
+      const result = await solveAssignment(a);
+      if (get().active !== a.name) return set({ solving: false });
+      const best = result.solution.best;
+      const msg = best && result.verified ? `Found code for ${a.name}${result.tier ? ` (${result.tier}% credit)` : ""}.` : `No code found for ${a.name} that meets the goal.`;
+      set({ solved: { assignment: a.name, result }, solving: false, announce: msg });
+    } catch (e) {
+      set({ solving: false });
+      get().toast(`Could not plan ${a.name}: ${e instanceof Error ? e.message : e}`, "bad");
+    }
+  },
+
+  useSolved: () => {
+    const { solved, active, source } = get();
+    const code = solved?.result.code;
+    if (!solved || !code || solved.assignment !== active) return;
+    set({ beforeSolve: { assignment: solved.assignment, source } });
+    get().setSource(code);
+    void get().lint();
+    get().toast("Planned code is in the editor.", "ok");
+  },
+
+  undoSolved: () => {
+    const b = get().beforeSolve;
+    if (!b || b.assignment !== get().active) return;
+    get().setSource(b.source);
+    set({ beforeSolve: null });
+    void get().lint();
+    get().toast("Your code is back.", "info");
+  },
+
+  dismissSolved: () => set({ solved: null }),
 
   toast: (text, tone = "info", detail) => {
     const id = ++toastId;

@@ -380,6 +380,17 @@ static source-count rule kind that follows method calls.
 
 All deterministic, explainable, and always re-verified.
 
+> **As built (M7):** the planner is the Rust crate `crates/jeroo-plan`, not
+> Python `planner/*.py`. It runs thousands of candidate programs per solve,
+> and in Rust they run on the same interpreter as the export gate (no
+> second simulator to keep in step, about 100x faster than a Python loop).
+> Direct routes are BFS over `(row, col, dir)` with tasks visited in every
+> order for up to a few targets; loop programs come from wall-following and
+> row-sweeping strategies whose `while`/`if` conditions are learned from
+> the run, plus a bounded search over small loop bodies when no strategy
+> fits. Every candidate is run for real and ranked by: meets the goal on
+> every map, passes every rule, highest credit tier, fewest lines.
+
 **Graph search (`graph.py`).** State `(row, col, dir)`. Moves: hop, turn left, turn right. BFS gives shortest instruction count; A* with Manhattan heuristic for speed. Obstacles: nets, water, off-island, and the final or current cells of other Jeroos as the schedule dictates. Output: raw step list, then run-length collapse into `hop(n)`.
 
 **Task derivation (`tasks.py`).** From the Goal produce a task set: plant list, pick list, net-removal list (needs `toss()` facing the net from an adjacent cell with a flower in hand), and per-Jeroo final pose. Net-removal requires flowers; account for the flower budget and re-pick opportunities.

@@ -99,7 +99,8 @@ import).
 | `same_code_all_maps` | `null` | finishes on every map of the assignment |
 | `map_files` | `["A.jev", ...]` | warns if a listed map is missing |
 | `pick_at` / `plant_at` | `[row, col]` | final island of each run (pick: maps that start with a flower there) |
-| `start_end_positions`, `stop_at_end`, `flower_budget` | `null` / `{max}` | skipped until goals are read (M7) |
+| `start_end_positions`, `stop_at_end` | `null` | each map's goal (M7): Jeroos start where the start picture shows and end where the end picture shows; warn while there is no goal |
+| `flower_budget` | `{max}` | not checked automatically yet (warn) |
 | `custom` | `null` | by the user; shown as a warning once confirmed |
 
 Usage counting follows the labs' wording: "having the hop() in another
@@ -147,7 +148,7 @@ tile, `(d2 - d1) / d2`; cells under 0.35 are `uncertain`.
 ## Planned
 
 `pdf.analyze`, `tiles.calibrate`,
-`plan.solve`, `verify.run`, `llm.assist`, `job.cancel`, and the `progress`
+`verify.run`, `llm.assist`, `job.cancel`, and the `progress`
 notification, as specified in PLAN.md §6. Each gets a full JSON Schema here
 when its milestone lands.
 
@@ -176,6 +177,7 @@ command, `project_api {cmd, args}`). File bytes are base64.
 | `export_jsc` | `{assignment, force?}` | `{report, text: string \| null}` |
 | `save_project` | `{project}` | `{data: base64}` (a `.jstudio` file) |
 | `read_rules` | `{project}` | `{project, notes}`: reads rules from each PDF not read yet (also done by `import_files`) |
+| `solve` | `{assignment}` | `Solved {solution: {best, closest, tried, notes}, code, report, verified, to_confirm, tier}` (below) |
 | `read_figures` | `{assignment, images?}` | `{assignment, figures}`: reads the island pictures with the assignment's `examples` applied; `assignment` comes back with `figures` (no images) and `figures_from` updated. `import_files` reads pictures for each assignment whose PDF, maps or examples changed. |
 
 Desktop only: `import_paths {project?, paths}` reads files and folders
@@ -198,9 +200,42 @@ deleted before export. A confirmed rule passes or fails by the table above.
 Rules above the target tier are `skip`. Pictures (M6) are a `pictures`
 check that is `pass`, or `warn` when a cell is uncertain, the map match is
 ambiguous or the tiles were read without a map; it never blocks export.
-The goal check is skipped until goals are built from the pictures (M7). Extra `.jsc` files
+Goals (M7) are a `goal:<map>` check per map: `pass` when the final island
+and Jeroos match the map's goal, `fail` with what differs ("no Jeroo ends
+at (12, 11)", "flower left at (3, 4)", "facing NORTH instead of WEST"),
+`warn` when only cells read with low confidence differ, or when a map has no
+goal. With no goal at all there is one `goal` check, `skip`. Extra `.jsc` files
 must compile. "Export anyway" writes the same files and returns
 `forced: true`.
+
+### Goals and `solve` (M7)
+
+A `MapGoal` is what the lab asks for on one map, built from a start and an
+end picture on the same page matched to the same map:
+
+```json
+{"map": "MazeFour.jev",
+ "start": [{"row": 0, "col": 0, "dir": "EAST", "flowers": null}],
+ "end": [{"row": 12, "col": 11, "dir": "WEST"}],
+ "flowers": [[3, 4]], "nets": [[5, 5]],
+ "ignore": [[12, 11]], "unsure": [], "source": "pictures", "confidence": 0.92}
+```
+
+`flowers` and `nets` are the cells that hold one at the end. `ignore` cells
+are not compared (the ground under an ending Jeroo cannot be seen).
+`unsure` cells were read below the confidence line; a difference there is a
+warning, not a failure. Jeroos are compared as a set (any Jeroo may end on
+any end pose); `dir: null` means any facing. `source: "user"` goals are kept
+when the pictures are read again.
+
+`solve` plans a program from the goals and the rules (every rule is planned
+for as if confirmed) with `jeroo-plan`, then runs the best one through
+`verify_assignment`, so both simulators check it. `code` is the exported
+text, or null when nothing met the goal; `closest` is then the nearest try
+and its problems. `verified` means the gate passed apart from rules still to
+confirm (`to_confirm`). When the plan reaches a lower credit tier than the
+target, `tier` is that tier, the report is checked at it, and a note says
+which rule stood in the way.
 
 `run_sim` sends at most 200,000 trace steps. Past that, `line` events are
 dropped first, then the trace is cut; `trace_note` says which, and the final

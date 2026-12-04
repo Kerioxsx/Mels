@@ -45,6 +45,8 @@ five real solutions from `Jeroo_Assignments.zip` on their real maps:
 | U20 | Ground under a Jeroo in a picture | Taken from the matched map (it cannot be seen). A Jeroo in an ending picture often reads below the confidence line (its only examples come from the starting picture) and is shown as "to check" | A lab where a Jeroo ends on a flower or a planted cell |
 | U21 | Jeroo arrow style | Blue arrow, pointing toward its thinner end; any other style must be taught once (then matched by rotation) | Pictures from another Jeroo version or theme |
 | U22 | Picture styles without a `.jev` | Built-in colour rules (course palette), half confidence, everything amber until taught | A lab sheet whose map file is not provided |
+| U23 | Ending facing when the end picture shows a Jeroo | The arrow read from the picture is part of the goal; when the right cell is reached but the facing differs and that arrow was read with low confidence, it is a warning, not a failure (a Jeroo missing from the cell always fails) | A lab that says "facing does not matter" |
+| U24 | Planned loop programs on other maps | A loop is accepted when it meets the goal on every map the lab provides; it is not tried on made-up maps yet (variant maps arrive with M8), so a loop learned from one map can rely on that map's layout | A lab graded on hidden maps |
 | U13 | What "executed line" means for the 3,000,000 limit | Each statement, and each `if`/`elif`/`while` test, counts 1 | Jeroo's own counter |
 
 ## Notes about the uploaded files
@@ -64,3 +66,10 @@ five real solutions from `Jeroo_Assignments.zip` on their real maps:
   rule confirmed the gate passes it for 90% credit and fails it for 100%
   (test `course_solutions_meet_their_lab_rules`). The other three course
   solutions meet every rule of their lab sheets.
+
+- Planned from its pictures, Harvester 2 also reaches 90%, not 100%. Map 2a
+  has no flower at (23, 0) and map 2b does, so one program must test
+  `isFlower(HERE)` both to pick and to know when to stop; with one
+  `isFlower(HERE)` allowed, no loop the planner can build ends right on
+  both maps (test `harvester_both_maps`). If the course expects 100%, a
+  graded 100% solution would show which reading of the rules is meant.

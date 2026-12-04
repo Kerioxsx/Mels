@@ -16,7 +16,8 @@ back in an animated simulator. The full specification is
 | M4 Import/export | done: course zip round-trips exactly (entries, order, bytes, dates); export gated on Rust + Python agreement on every map |
 | M5 Rules engine | done: rules read from the PDF text (OCR for scanned pages), 100% exact on the 5 labeled corpus PDFs (31 of 31 rules, tiers and pages included; target 95%); rules gate the export and show as review chips |
 | M6 Vision | done: island pictures found, gridded and matched to their map; 100% of 6,912 cells right on the 12 corpus pictures (target 99%); every picture matched to the right `.jev`; corrections are taught and every picture read again (teach reaches 100% on an unfamiliar palette in 4 clicks). Screenshots: `docs/img/m6-1-pictures.png`, `m6-2-correct-a-cell.png` |
-| M7 to M11 | not started |
+| M7 Goal and planner v1 | done: goals built from the start/end pictures; a `goal:<map>` check per map (the four course solutions meet their pictures); **Solve** plans code from the goal and rules and both simulators check it: all four corpus labs solved from their PDFs alone (Maze_Four 100%, Real_Maze and Super_Maze every rule, Harvester 90%, the same as the course solution; 100% looks impossible, see UNVERIFIED.md). `jeroo solve` does the same from the command line. Screenshot: `docs/img/m7-1-solve.png` |
+| M8 to M11 | not started |
 
 ## Layout
 

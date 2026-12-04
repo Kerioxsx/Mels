@@ -1611,9 +1611,19 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "jeroo-core",
+ "jeroo-plan",
  "serde",
  "serde_json",
  "zip",
+]
+
+[[package]]
+name = "jeroo-plan"
+version = "0.1.0"
+dependencies = [
+ "jeroo-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

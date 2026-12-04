@@ -92,7 +92,10 @@ print(json.dumps({"pdf": base64.b64encode(pdf).decode(), "jev": S.jev(rows)}))`;
 
   await page.keyboard.press("Enter");
   await page.waitForSelector('.pic-menu[role="menu"]');
-  check(await page.evaluate(() => document.activeElement?.getAttribute("role") === "menuitem"), "Enter opens the correction menu with focus inside");
+  const inMenu = await page
+    .waitForFunction(() => document.activeElement?.getAttribute("role") === "menuitem", null, { timeout: 3000 })
+    .then(() => true, () => false);
+  check(inMenu, "Enter opens the correction menu with focus inside");
   await page.screenshot({ path: path.join(OUT, "m6-2-correct-a-cell.png") });
   await page.keyboard.press("Escape");
   check((await page.locator(".pic-menu").count()) === 0 && (await page.locator(".pictures-sheet").count()) === 1, "Escape closes the menu, not the sheet");

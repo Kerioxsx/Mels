@@ -110,6 +110,7 @@ pub fn read_pictures(
         })
         .collect();
     a.figures_from = source_key(a);
+    crate::goals::refresh(a);
     a.figures_note = v["notes"].as_array().filter(|n| !n.is_empty()).map(|n| {
         n.iter()
             .filter_map(Value::as_str)

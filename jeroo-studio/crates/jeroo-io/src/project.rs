@@ -83,6 +83,10 @@ pub struct Assignment {
     pub figures_from: Option<String>,
     #[serde(default)]
     pub figures_note: Option<String>,
+    /// What the lab asks for on each map (M7): built from the pictures,
+    /// or set by the user (`source: "user"`, kept when pictures change).
+    #[serde(default)]
+    pub goals: Vec<jeroo_core::goal::MapGoal>,
 }
 
 impl Assignment {
@@ -100,6 +104,7 @@ impl Assignment {
             examples: vec![],
             figures_from: None,
             figures_note: None,
+            goals: vec![],
         }
     }
 

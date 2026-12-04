@@ -101,7 +101,10 @@ A zip holding one `project.json`:
                   "bbox": [43.0, 73.0, 302.0, 332.0]}],
      "examples": [{"page": 2, "index": 0, "r": 4, "c": 7, "cls": "net"}],
      "figures_from": "a90c55e1d0b2f417",
-     "figures_note": null}
+     "figures_note": null,
+     "goals": [{"map": "Harvester2a.jev", "start": [{"row": 0, "col": 0, "dir": "EAST", "flowers": null}],
+                "end": [{"row": 23, "col": 0, "dir": "WEST"}], "flowers": [], "nets": [],
+                "ignore": [[23, 0]], "unsure": [], "source": "pictures", "confidence": 0.9}]}
   ],
   "extras": [{"name": "All_In_One/All.jsc", "data": "<base64>", "modified": null}]
 }
@@ -121,3 +124,7 @@ cell (r, c) is grid cell (r + dr, c + dc)); `cls` is `clear`, `net`,
 `water`, `flower` or `jeroo_N`/`_E`/`_S`/`_W`. `figures_from` fingerprints
 the PDF, the maps and the examples: the pictures are read again only when
 one of them changes.
+
+`goals` was added in M7 and defaults to empty. Goals with `source:
+"pictures"` are rebuilt whenever the pictures are read again; goals the user
+set (`source: "user"`) are kept. The shape is in IPC.md.

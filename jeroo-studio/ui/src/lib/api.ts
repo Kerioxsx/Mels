@@ -128,6 +128,30 @@ export type Assignment = {
   examples?: Example[];
   figures_from?: string | null;
   figures_note?: string | null;
+  goals?: MapGoal[];
+};
+/** What the lab asks for on one map (M7). Cells are [row, col]. */
+export type MapGoal = {
+  map: string;
+  start: { row: number; col: number; dir: Dir; flowers?: number | null }[];
+  end: { row: number; col: number; dir?: Dir | null }[];
+  flowers: [number, number][];
+  nets: [number, number][];
+  ignore: [number, number][];
+  unsure: [number, number][];
+  source: string;
+  confidence: number;
+};
+export type PlanEval = { goal_ok: boolean; tier: number | null; all_rules: boolean; problems: string[]; lines: number };
+export type PlanCandidate = { code: string; how: string; eval: PlanEval };
+/** Reply of `solve`: the planned program and the export gate's report on it. */
+export type Solved = {
+  solution: { best: PlanCandidate | null; closest: PlanCandidate | null; tried: number; notes: string[] };
+  code: string | null;
+  report: VerifyReport | null;
+  verified: boolean;
+  to_confirm: number;
+  tier: number | null;
 };
 /** An island picture read from the lab PDF (M6). */
 export type Figure = {
@@ -176,6 +200,7 @@ export const exportJsc = (assignment: Assignment, force: boolean) =>
   projectCall<{ report: VerifyReport; text: string | null }>("export_jsc", { assignment, force });
 export const readFigures = (assignment: Assignment, images = true) =>
   projectCall<{ assignment: Assignment; figures: Figure[] }>("read_figures", { assignment, images });
+export const solveAssignment = (assignment: Assignment) => projectCall<Solved>("solve", { assignment });
 export const saveProjectFile = (project: Project) => projectCall<{ data: string }>("save_project", { project });
 /** Desktop only: read dropped or picked paths (files and folders). */
 export const importPaths = (project: Project | null, paths: string[]) => invoke<Imported>("import_paths", { project, paths });

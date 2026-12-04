@@ -5,6 +5,7 @@
 pub mod api;
 pub mod ast;
 pub mod error;
+pub mod goal;
 pub mod interp;
 pub mod island;
 pub mod jev;

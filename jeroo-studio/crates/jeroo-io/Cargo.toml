@@ -7,6 +7,7 @@ description = "Jeroo Studio projects: import, export, zip layout, verification g
 
 [dependencies]
 jeroo-core = { path = "../jeroo-core" }
+jeroo-plan = { path = "../jeroo-plan" }
 serde.workspace = true
 serde_json.workspace = true
 zip = { version = "2", default-features = false, features = ["deflate"] }

@@ -24,8 +24,8 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install pytest pymupdf numpy
       - run: cargo fmt --all --check
-      - run: cargo clippy -p jeroo-core -p jeroo-io -p jeroo-cli --all-targets -- -D warnings
-      - run: cargo test -p jeroo-core -p jeroo-io -p jeroo-cli
+      - run: cargo clippy -p jeroo-core -p jeroo-io -p jeroo-cli -p jeroo-plan --all-targets -- -D warnings
+      - run: cargo test -p jeroo-core -p jeroo-io -p jeroo-cli -p jeroo-plan
       - run: python -m pytest -q
         working-directory: jeroo-studio/engine
       - name: differential test (Rust vs Python simulators, 10k cases)
@@ -47,6 +47,7 @@ jobs:
           node tests/ui_projects.cjs
           node tests/ui_rules.cjs
           node tests/ui_pictures.cjs
+          node tests/ui_solve.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

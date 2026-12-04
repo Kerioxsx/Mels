@@ -188,3 +188,148 @@ fn course_pictures_match_their_maps() {
         }
     }
 }
+
+/// The real course zip: each course solution meets the goal read from its
+/// lab's pictures, on every map; a wrong program does not.
+#[test]
+fn course_solutions_meet_the_goals_in_their_pictures() {
+    let p = root().join("corpus/Jeroo_Assignments.zip");
+    let Ok(data) = std::fs::read(&p) else {
+        eprintln!("skipped: {} not present", p.display());
+        return;
+    };
+    let engine = test_engine();
+    let mut project = import(
+        Project::default(),
+        vec![InFile {
+            name: "x.zip".into(),
+            data,
+        }],
+    )
+    .project;
+    read_all_pictures(&mut project, &engine);
+    if project.assignments.iter().all(|a| a.goals.is_empty()) {
+        eprintln!("skipped: picture support not installed");
+        return;
+    }
+    for name in ["Harvester", "Maze_Four", "Real_Maze", "Super_Maze"] {
+        let a = project.assignments.iter().find(|a| a.name == name).unwrap();
+        assert_eq!(a.goals.len(), a.maps.len(), "{name}: one goal per map");
+        let r = verify_assignment(a, &engine);
+        let goals: Vec<_> = r
+            .checks
+            .iter()
+            .filter(|c| c.id.starts_with("goal:"))
+            .collect();
+        assert_eq!(goals.len(), a.maps.len());
+        for c in goals {
+            assert!(
+                matches!(c.status, Status::Pass),
+                "{name}: {} {:?}",
+                c.label,
+                c.detail
+            );
+        }
+    }
+    // Stopping one step early is caught.
+    let mut a = project
+        .assignments
+        .iter()
+        .find(|a| a.name == "Maze_Four")
+        .unwrap()
+        .clone();
+    let code = a.code.as_ref().unwrap().text().replace(
+        "while not (self.isNet(AHEAD) and self.isFlower(HERE)):",
+        "while not self.isFlower(AHEAD):",
+    );
+    a.code.as_mut().unwrap().data = code.into_bytes();
+    let r = verify_assignment(&a, &engine);
+    let c = r
+        .checks
+        .iter()
+        .find(|c| c.id == "goal:MazeFour.jev")
+        .unwrap();
+    assert!(matches!(c.status, Status::Fail), "{:?}", c);
+    assert!(
+        c.detail
+            .as_deref()
+            .unwrap()
+            .contains("should end at (12, 11)")
+            || c.detail
+                .as_deref()
+                .unwrap()
+                .contains("no Jeroo ends at (12, 11)"),
+        "{:?}",
+        c.detail
+    );
+}
+
+#[test]
+fn course_labs_are_solved_from_their_pictures() {
+    let p = root().join("corpus/Jeroo_Assignments.zip");
+    let Ok(data) = std::fs::read(&p) else {
+        eprintln!("skipped: {} not present", p.display());
+        return;
+    };
+    let engine = test_engine();
+    let mut project = import(
+        Project::default(),
+        vec![InFile {
+            name: "x.zip".into(),
+            data,
+        }],
+    )
+    .project;
+    jeroo_io::verify::read_rules(&mut project, &engine);
+    read_all_pictures(&mut project, &engine);
+    if project.assignments.iter().all(|a| a.goals.is_empty()) {
+        eprintln!("skipped: picture support not installed");
+        return;
+    }
+    for name in ["Harvester", "Maze_Four", "Real_Maze", "Super_Maze"] {
+        let mut a = project
+            .assignments
+            .iter()
+            .find(|a| a.name == name)
+            .unwrap()
+            .clone();
+        a.code = None;
+        let s = jeroo_io::solve::solve_assignment(&a, &engine);
+        let best = s
+            .solution
+            .best
+            .as_ref()
+            .unwrap_or_else(|| panic!("{name}: no solution: {:?}", s.solution.notes));
+        eprintln!(
+            "{name}: {} tier {:?} lines {}\n{}",
+            best.how,
+            best.eval.tier,
+            best.eval.lines,
+            s.code.as_deref().unwrap()
+        );
+        assert!(best.eval.goal_ok, "{name}");
+        assert!(s.verified, "{name}: {:?}", s.report);
+        // Once the user confirms the rules, the gate passes outright.
+        for r in &mut a.rules {
+            r.confirmed = true;
+        }
+        a.target_tier = s.tier;
+        a.code = Some(jeroo_io::project::FileEntry::new(
+            "x.jsc",
+            s.code.clone().unwrap().into_bytes(),
+        ));
+        let r = verify_assignment(&a, &engine);
+        for c in &r.checks {
+            assert!(
+                !matches!(c.status, Status::Fail),
+                "{name}: {} {:?}",
+                c.label,
+                c.detail
+            );
+        }
+        assert!(r
+            .checks
+            .iter()
+            .any(|c| c.id.starts_with("goal:") && matches!(c.status, Status::Pass)));
+    }
+}

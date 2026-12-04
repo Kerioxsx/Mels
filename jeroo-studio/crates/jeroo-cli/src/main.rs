@@ -6,6 +6,7 @@
 //!   jeroo map   <map.jev>              validate a map and print it
 //!   jeroo batch                        JSONL cases on stdin, JSONL results on stdout
 //!                                      (used by tools/diff_sims.py)
+//!   jeroo solve <inputs...> [-o dir]   plan code from the pictures and rules
 //!   jeroo api <cmd>                    JSON args on stdin, JSON reply on stdout
 //!                                      (the UI's browser dev server uses this)
 
@@ -21,10 +22,13 @@ const USAGE: &str = "usage:
   jeroo batch [--max-lines N] [--trace]   JSONL cases on stdin -> JSONL results
   jeroo api   <command>                  JSON args on stdin, JSON reply on stdout
               (parse_jsc parse_map run_sim core_info import_files verify_assignment
-               plan_export export_zip export_jsc save_project)
+               plan_export export_zip export_jsc save_project read_rules read_figures solve)
   jeroo export <inputs...> -o <out.zip> [--force]
               build the assignments zip from zips, projects, PDFs, maps, code and folders;
-              refused unless every assignment verifies (--force writes it anyway)";
+              refused unless every assignment verifies (--force writes it anyway)
+  jeroo solve <inputs...> [-o <dir>]
+              plan each assignment's code from its island pictures and rules, check it
+              with both simulators, print it (and write <dir>/<name>.jsc)";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -212,6 +216,63 @@ fn real_main(args: &[String]) -> Result<ExitCode, String> {
                     Ok(ExitCode::from(1))
                 }
             }
+        }
+        ("solve", inputs) if !inputs.is_empty() => {
+            let paths: Vec<std::path::PathBuf> =
+                inputs.iter().map(std::path::PathBuf::from).collect();
+            let files = jeroo_io::api::read_paths(&paths)?;
+            let mut project = jeroo_io::project::import(Default::default(), files).project;
+            let engine = jeroo_io::engine::Engine::new(jeroo_io::engine::resolve_engine());
+            jeroo_io::verify::read_rules(&mut project, &engine);
+            for n in jeroo_io::verify::read_all_pictures(&mut project, &engine) {
+                println!("  {n}");
+            }
+            let mut all = true;
+            for a in &project.assignments {
+                let s = jeroo_io::solve::solve_assignment(a, &engine);
+                for n in &s.solution.notes {
+                    println!("  {}: {n}", a.name);
+                }
+                match (&s.solution.best, &s.code) {
+                    (Some(best), Some(code)) if s.verified => {
+                        let tier = s.tier.map_or("all rules".into(), |t| format!("{t}%"));
+                        println!(
+                            "SOLVED {} ({}; {tier}; {} lines)",
+                            a.name, best.how, best.eval.lines
+                        );
+                        if s.to_confirm > 0 {
+                            println!(
+                                "  {} rule(s) read from the PDF still need confirming",
+                                s.to_confirm
+                            );
+                        }
+                        match &out {
+                            Some(dir) => {
+                                std::fs::create_dir_all(dir).map_err(|e| format!("{dir}: {e}"))?;
+                                let f = std::path::Path::new(dir).join(format!("{}.jsc", a.name));
+                                std::fs::write(&f, code)
+                                    .map_err(|e| format!("{}: {e}", f.display()))?;
+                                println!("  wrote {}", f.display());
+                            }
+                            None => print!("{code}"),
+                        }
+                    }
+                    _ => {
+                        all = false;
+                        println!("NOT SOLVED {}", a.name);
+                        if let Some(c) = &s.solution.closest {
+                            for p in c.eval.problems.iter().take(5) {
+                                println!("  closest attempt: {p}");
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(if all {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            })
         }
         ("export", inputs) if !inputs.is_empty() => {
             let out = out.ok_or("export needs -o <out.zip>")?;

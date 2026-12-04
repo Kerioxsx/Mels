@@ -3,6 +3,7 @@ import { activeAssignment, useStore } from "../state/store";
 import { CRASH_TEXT, WARN_TEXT, type Outcome } from "../lib/api";
 import { describe } from "../sim/model";
 import RulesPanel from "./RulesPanel";
+import SolvePanel from "./SolvePanel";
 
 const ARROW = { NORTH: "↑", EAST: "→", SOUTH: "↓", WEST: "←" } as const;
 
@@ -74,6 +75,7 @@ export default function Inspector() {
       )}
 
       <RulesPanel />
+      <SolvePanel />
 
       {assignment && (
         <section className="checks" aria-label={`Checks for ${assignment.name}`}>

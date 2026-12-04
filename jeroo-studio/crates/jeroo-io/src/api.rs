@@ -29,6 +29,7 @@ pub const COMMANDS: &[&str] = &[
     "save_project",
     "read_rules",
     "read_figures",
+    "solve",
 ];
 
 pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, String> {
@@ -79,6 +80,10 @@ pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, Strin
             let figures = read_pictures(&mut a, cc, images.unwrap_or(true))?;
             Ok(json!({ "assignment": a, "figures": figures }))
         }
+        "solve" => Ok(to(&crate::solve::solve_assignment(
+            &arg::<Assignment>(args, "assignment")?,
+            cc,
+        ))),
         "save_project" => {
             Ok(json!({ "data": b64(&save_project(&arg::<Project>(args, "project")?)?) }))
         }

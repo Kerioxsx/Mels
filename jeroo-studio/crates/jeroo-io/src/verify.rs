@@ -8,6 +8,7 @@ use crate::engine::{Engine, EngineError};
 use crate::project::{Assignment, Project};
 use crate::zipio::{export_code, export_items, write_zip, ExportItem};
 use jeroo_core::api::{envelope, stmt_lines};
+use jeroo_core::goal;
 use jeroo_core::interp::{run, RunOptions, RunResult};
 use jeroo_core::island::{Cell, Island};
 use jeroo_core::rules::{applies, check_static, describe, top_tier, Rule, RuleOutcome};
@@ -386,12 +387,7 @@ pub fn verify_assignment(a: &Assignment, cc: &dyn CrossCheck) -> VerifyReport {
     }
     checks.extend(rule_checks(a, &prog, &runs));
     checks.extend(picture_check(a));
-    checks.push(check(
-        "goal",
-        Status::Skip,
-        "Goal not checked",
-        Some("Building the goal from the island pictures arrives with M7.".into()),
-    ));
+    checks.extend(goal_checks(a, &prog, &runs));
     VerifyReport::finish(&a.name, checks, counts)
 }
 
@@ -526,11 +522,144 @@ fn dynamic_rule(
                 (Status::Pass, format!("done on {}", checked.join(", ")))
             }
         }
+        "start_end_positions" | "stop_at_end" => {
+            if a.goals.is_empty() {
+                return (
+                    Status::Warn,
+                    "no goal yet: read the island pictures or set the goal".into(),
+                );
+            }
+            let mut bad = Vec::new();
+            for (name, _, res) in runs {
+                let Some(g) = a.goals.iter().find(|g| &g.map == name) else {
+                    continue;
+                };
+                let Ok(prog) = a
+                    .code
+                    .as_ref()
+                    .map(|c| jeroo_core::jsc::read(&c.text()))
+                    .transpose()
+                else {
+                    continue;
+                };
+                if r.kind == "start_end_positions" {
+                    if let Some(p) = &prog {
+                        bad.extend(
+                            goal::check_starts(g, p)
+                                .into_iter()
+                                .map(|m| format!("{name}: {m}")),
+                        );
+                    }
+                }
+                if !res.ok() {
+                    bad.push(format!("{name}: the program does not finish"));
+                    continue;
+                }
+                bad.extend(
+                    goal::check(g, res)
+                        .into_iter()
+                        .filter(|m| m.text.contains("Jeroo"))
+                        .map(|m| format!("{name}: {}", m.text)),
+                );
+            }
+            if bad.is_empty() {
+                (
+                    Status::Pass,
+                    "starts and stops where the pictures show".into(),
+                )
+            } else {
+                (Status::Fail, bad.join("; "))
+            }
+        }
         _ => (
-            Status::Skip,
-            "checked against the goal once goals are read from the pictures (M7)".into(),
+            Status::Warn,
+            "not checked automatically: check it yourself".into(),
         ),
     }
+}
+
+/// The run on each map against that map's goal (M7).
+fn goal_checks(
+    a: &Assignment,
+    prog: &jeroo_core::ast::Program,
+    runs: &[(String, Island, RunResult)],
+) -> Vec<Check> {
+    if a.goals.is_empty() {
+        let why = if a.pdf.is_none() {
+            "No PDF, so no island pictures to read the goal from. Set the goal in review."
+        } else {
+            "No pair of island pictures was matched to a map. Correct the pictures or set the goal in review."
+        };
+        return vec![check(
+            "goal",
+            Status::Skip,
+            "Goal not checked",
+            Some(why.into()),
+        )];
+    }
+    let mut out = Vec::new();
+    for (name, _, res) in runs {
+        let id = format!("goal:{name}");
+        let Some(g) = a.goals.iter().find(|g| &g.map == name) else {
+            out.push(check(
+                id,
+                Status::Warn,
+                format!("No goal for {name}"),
+                Some("No pictures were matched to this map.".into()),
+            ));
+            continue;
+        };
+        let mut misses = goal::check(g, res);
+        misses.extend(
+            goal::check_starts(g, prog)
+                .into_iter()
+                .map(|text| goal::Miss {
+                    text,
+                    unsure: false,
+                }),
+        );
+        let sure: Vec<&str> = misses
+            .iter()
+            .filter(|m| !m.unsure)
+            .map(|m| m.text.as_str())
+            .collect();
+        let unsure: Vec<&str> = misses
+            .iter()
+            .filter(|m| m.unsure)
+            .map(|m| m.text.as_str())
+            .collect();
+        let from = if g.source == "user" {
+            "your goal"
+        } else {
+            "the pictures"
+        };
+        out.push(if !sure.is_empty() {
+            check(
+                id,
+                Status::Fail,
+                format!("Goal not met on {name}"),
+                Some(format!("Compared with {from}: {}", sure.join("; "))),
+            )
+        } else if !unsure.is_empty() {
+            check(
+                id,
+                Status::Warn,
+                format!("Goal met on {name}, except cells read with low confidence"),
+                Some(format!(
+                    "{}. Check those cells in the pictures.",
+                    unsure.join("; ")
+                )),
+            )
+        } else {
+            check(
+                id,
+                Status::Pass,
+                format!("Goal met on {name}"),
+                Some(format!("matches {from}")),
+            )
+        });
+    }
+    out
 }
 
 /// How the island pictures were read. Never blocks export: goals are not

@@ -1,0 +1,49 @@
+{
+ "pdf": "Jeroo_Assignments.zip:Super_Maze/05c.Super_Maze_1.pdf",
+ "rules": [
+  {
+   "kind": "map_files",
+   "value": [
+    "SuperMaze.jev"
+   ],
+   "tier": null,
+   "page": 1
+  },
+  {
+   "kind": "single_loop_entry",
+   "value": null,
+   "tier": null,
+   "page": 1
+  },
+  {
+   "kind": "max_uses",
+   "value": {
+    "item": "while",
+    "max": 1
+   },
+   "tier": null,
+   "page": 1
+  },
+  {
+   "kind": "start_end_positions",
+   "value": null,
+   "tier": null,
+   "page": 1
+  },
+  {
+   "kind": "stop_at_end",
+   "value": null,
+   "tier": null,
+   "page": 1
+  },
+  {
+   "kind": "max_uses",
+   "value": {
+    "item": "hop()",
+    "max": 2
+   },
+   "tier": null,
+   "page": 1
+  }
+ ]
+}

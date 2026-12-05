@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { useStore } from "../state/store";
-import { IslandRenderer } from "../sim/render";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { activeAssignment, useStore } from "../state/store";
+import { goalMisses, IslandRenderer, type GoalOverlay } from "../sim/render";
 import { CELL, islandFromRows, SIZE } from "../sim/model";
 
 const CELL_NAME = ["clear", "net", "water", "flower"];
@@ -13,6 +13,12 @@ export default function IslandCanvas() {
   const mapRows = useStore((s) => s.mapRows);
   const timeline = useStore((s) => s.timeline);
   const pos = useStore((s) => s.pos);
+  const showGoal = useStore((s) => s.showGoal);
+  const goalSrc = useStore((s) => activeAssignment(s)?.goals?.find((g) => g.map === s.activeMap) ?? null);
+  const goal: GoalOverlay | null = useMemo(
+    () => (goalSrc ? { end: goalSrc.end.map((e) => ({ row: e.row, col: e.col, dir: e.dir ?? null })), flowers: goalSrc.flowers, nets: goalSrc.nets, ignore: goalSrc.ignore } : null),
+    [goalSrc],
+  );
 
   useEffect(() => {
     const r = new IslandRenderer(canvas.current!);
@@ -24,11 +30,11 @@ export default function IslandCanvas() {
     mq.addEventListener("change", onTheme);
     const push = () => {
       const s = useStore.getState();
-      r.setView({ pos: s.pos, anim: s.anim, motion: s.motion, ghosts: s.ghosts });
+      r.setView({ pos: s.pos, anim: s.anim, motion: s.motion, ghosts: s.ghosts, goal: s.showGoal });
     };
     push();
     const unsub = useStore.subscribe((s, p) => {
-      if (s.pos !== p.pos || s.anim !== p.anim || s.motion !== p.motion || s.ghosts !== p.ghosts) push();
+      if (s.pos !== p.pos || s.anim !== p.anim || s.motion !== p.motion || s.ghosts !== p.ghosts || s.showGoal !== p.showGoal) push();
     });
     void document.fonts?.ready.then(onTheme);
     return () => {
@@ -41,6 +47,7 @@ export default function IslandCanvas() {
 
   useEffect(() => rend.current?.setIsland(islandFromRows(mapRows)), [mapRows]);
   useEffect(() => rend.current?.setTimeline(timeline), [timeline]);
+  useEffect(() => rend.current?.setGoal(goal), [goal]);
 
   // Text description for screen readers.
   const world = timeline ? timeline.worldAt(pos) : null;
@@ -48,7 +55,10 @@ export default function IslandCanvas() {
   const flowers = cells.reduce((n, c) => n + (c === CELL.flower ? 1 : 0), 0);
   const nets = cells.reduce((n, c) => n + (c === CELL.net ? 1 : 0), 0);
   const jeroos = (world?.jeroos ?? []).filter(Boolean).map((j) => `${j.name} at row ${j.row}, column ${j.col} facing ${j.dir}`);
-  const label = `Island, ${SIZE} by ${SIZE}. ${flowers} flowers, ${nets} nets. ${jeroos.length ? jeroos.join("; ") + "." : "No Jeroos yet."}`;
+  const atEnd = !!timeline && pos >= timeline.length;
+  const misses = goal && showGoal && atEnd && world ? goalMisses(goal, world) : [];
+  const goalText = goal && showGoal ? (atEnd ? (misses.length ? ` Goal not met: ${misses.length} cell${misses.length === 1 ? "" : "s"} differ, outlined in red.` : " Goal met.") : ` Goal shown as dashed targets: ${goal.end.length} end position${goal.end.length === 1 ? "" : "s"}, ${goal.flowers.length} flowers.`) : "";
+  const label = `Island, ${SIZE} by ${SIZE}. ${flowers} flowers, ${nets} nets. ${jeroos.length ? jeroos.join("; ") + "." : "No Jeroos yet."}${goalText}`;
 
   const hoverText = (() => {
     if (!hover) return null;
@@ -64,6 +74,7 @@ export default function IslandCanvas() {
         role="img"
         aria-label={label}
         className="island-canvas"
+        data-goal-misses={goal && showGoal && atEnd ? misses.length : undefined}
         onMouseMove={(e) => {
           const b = e.currentTarget.getBoundingClientRect();
           const cell = rend.current?.cellAt(e.clientX - b.left, e.clientY - b.top);

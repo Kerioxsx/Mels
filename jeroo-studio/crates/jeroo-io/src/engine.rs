@@ -52,7 +52,13 @@ pub fn resolve_engine() -> EngineCmd {
             };
         }
     }
+    dev_engine()
+}
+
+/// `python -m jeroo_engine` run from this repository's `engine/` folder.
+pub fn dev_engine() -> EngineCmd {
     let engine_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
         .join("..")
         .join("engine");
     let python = if cfg!(windows) { "python" } else { "python3" };
@@ -60,6 +66,15 @@ pub fn resolve_engine() -> EngineCmd {
         program: python.into(),
         args: vec!["-m".into(), "jeroo_engine".into()],
         cwd: Some(engine_dir),
+    }
+}
+
+/// The engine for tests and tools: `JEROO_ENGINE_CMD` if set, else the dev
+/// engine (never a stray bundled binary).
+pub fn test_engine() -> Engine {
+    match std::env::var("JEROO_ENGINE_CMD") {
+        Ok(_) => Engine::new(resolve_engine()),
+        Err(_) => Engine::new(dev_engine()),
     }
 }
 
@@ -241,20 +256,7 @@ mod tests {
     use super::*;
 
     fn python_engine() -> Engine {
-        let mut cmd = resolve_engine();
-        if std::env::var("JEROO_ENGINE_CMD").is_err() {
-            // Always use the dev engine in tests, never a stray bundled binary.
-            let engine_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("..")
-                .join("engine");
-            let python = if cfg!(windows) { "python" } else { "python3" };
-            cmd = EngineCmd {
-                program: python.into(),
-                args: vec!["-m".into(), "jeroo_engine".into()],
-                cwd: Some(engine_dir),
-            };
-        }
-        Engine::new(cmd)
+        test_engine()
     }
 
     #[test]

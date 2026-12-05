@@ -1,0 +1,92 @@
+{
+ "pdf": "Jeroo_Assignments.zip:Harvester/05a.Harvester_2_1.pdf",
+ "rules": [
+  {
+   "kind": "map_files",
+   "value": [
+    "Harvester2a.jev",
+    "Harvester2b.jev"
+   ],
+   "tier": null,
+   "page": 1
+  },
+  {
+   "kind": "single_loop_entry",
+   "value": null,
+   "tier": 80,
+   "page": 1
+  },
+  {
+   "kind": "max_uses",
+   "value": {
+    "item": "while",
+    "max": 1
+   },
+   "tier": 80,
+   "page": 1
+  },
+  {
+   "kind": "start_end_positions",
+   "value": null,
+   "tier": 80,
+   "page": 1
+  },
+  {
+   "kind": "stop_at_end",
+   "value": null,
+   "tier": 80,
+   "page": 1
+  },
+  {
+   "kind": "same_code_all_maps",
+   "value": null,
+   "tier": 80,
+   "page": 1
+  },
+  {
+   "kind": "max_uses",
+   "value": {
+    "item": "hop()",
+    "max": 1
+   },
+   "tier": 90,
+   "page": 1
+  },
+  {
+   "kind": "max_uses",
+   "value": {
+    "item": "isFlower(HERE)",
+    "max": 1
+   },
+   "tier": 100,
+   "page": 1
+  },
+  {
+   "kind": "max_uses",
+   "value": {
+    "item": "turn(RIGHT)",
+    "max": 1
+   },
+   "tier": 100,
+   "page": 1
+  },
+  {
+   "kind": "max_uses",
+   "value": {
+    "item": "turn(LEFT)",
+    "max": 1
+   },
+   "tier": 100,
+   "page": 1
+  },
+  {
+   "kind": "pick_at",
+   "value": [
+    23,
+    0
+   ],
+   "tier": null,
+   "page": 2
+  }
+ ]
+}

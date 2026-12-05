@@ -12,3 +12,4 @@ path = "src/main.rs"
 [dependencies]
 jeroo-core = { path = "../jeroo-core" }
 serde_json.workspace = true
+jeroo-io = { path = "../jeroo-io" }

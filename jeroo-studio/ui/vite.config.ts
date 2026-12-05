@@ -47,5 +47,22 @@ export default defineConfig({
   clearScreen: false,
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
-  build: { target: "es2022", outDir: "dist" },
+  build: {
+    target: "es2022",
+    outDir: "dist",
+    rollupOptions: {
+      output: {
+        // Vendor code in its own chunks: cached across app updates, and no
+        // single chunk over the 500 kB warning.
+        manualChunks: (id) =>
+          id.includes("node_modules/@codemirror") || id.includes("node_modules/@lezer")
+            ? "editor"
+            : /node_modules\/(react|react-dom|scheduler)\//.test(id)
+              ? "react"
+              : id.includes("node_modules")
+                ? "vendor"
+                : undefined,
+      },
+    },
+  },
 });

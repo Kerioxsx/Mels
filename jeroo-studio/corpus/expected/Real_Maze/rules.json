@@ -1,0 +1,41 @@
+{
+ "pdf": "Jeroo_Assignments.zip:Real_Maze/05d.Real_Maze_1.pdf",
+ "rules": [
+  {
+   "kind": "map_files",
+   "value": [
+    "RealMaze.jev",
+    "RealMaze2.jev"
+   ],
+   "tier": null,
+   "page": 1
+  },
+  {
+   "kind": "same_code_all_maps",
+   "value": null,
+   "tier": null,
+   "page": 1
+  },
+  {
+   "kind": "max_uses",
+   "value": {
+    "item": "while",
+    "max": 1
+   },
+   "tier": null,
+   "page": 1
+  },
+  {
+   "kind": "start_end_positions",
+   "value": null,
+   "tier": null,
+   "page": 1
+  },
+  {
+   "kind": "stop_at_end",
+   "value": null,
+   "tier": null,
+   "page": 1
+  }
+ ]
+}

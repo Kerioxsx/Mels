@@ -1,0 +1,84 @@
+{
+ "pdf": "Jeroo_Assignments.zip:Super_Maze/05c.Super_Maze_1.pdf",
+ "source": "start: the .jev plus the Jeroo constructor in the course solution; end: the course solution's final state, checked by eye against the pictures",
+ "figures": [
+  {
+   "page": 1,
+   "index": 0,
+   "role": "start",
+   "map": "SuperMaze.jev",
+   "rows": [
+    "NNNN.FF.N.N...FFFNNNNNNN",
+    ".......................F",
+    "WF.NN..W.W..NNNNNNN.WW..",
+    "W....................F.N",
+    "..WFWN.N.NNNNNNNNNW.....",
+    "..W................F.N..",
+    "F.N.WWW.W.WF..FFFF.N.N.F",
+    "F.N.F..............W...F",
+    "F.N.W.WFNNNNNNNNNNF....F",
+    "F.N..................W.N",
+    "..N......N.N.FFFFF.W...N",
+    "..W.....F............N.N",
+    "F.W.N...W.NFNNNN.N.F.N.F",
+    "F.N.N.F.N.N...FN.N...N.F",
+    "F.N.N...N...W..N.N.F.N.F",
+    "W.N...W.NF.NNFNN.N...N..",
+    "F.N.N.W..........F.W...F",
+    "..W.N.WFNNNNNNNNNN.W.N.F",
+    "..W................F.N..",
+    "N.W..FW.FWW..W.F.WWW.N.F",
+    "N.F..................W.F",
+    "N.NNNNNNNNNNNNNNNNNNFW..",
+    "F......................W",
+    "WW.FFF..WFF.W.FFF.NNNNFW"
+   ],
+   "jeroos": [
+    {
+     "row": 1,
+     "col": 0,
+     "dir": "EAST"
+    }
+   ]
+  },
+  {
+   "page": 1,
+   "index": 1,
+   "role": "end",
+   "map": "SuperMaze.jev",
+   "rows": [
+    "NNNN.FF.N.N...FFFNNNNNNN",
+    ".......................F",
+    "WF.NN..W.W..NNNNNNN.WW..",
+    "W....................F.N",
+    "..WFWN.N.NNNNNNNNNW.....",
+    "..W................F.N..",
+    "F.N.WWW.W.WF..FFFF.N.N.F",
+    "F.N.F..............W...F",
+    "F.N.W.WFNNNNNNNNNNF....F",
+    "F.N..................W.N",
+    "..N......N.N.FFFFF.W...N",
+    "..W.....F............N.N",
+    "F.W.N...W.NFNNNN.N.F.N.F",
+    "F.N.N.F.N.N...FN.N...N.F",
+    "F.N.N...N...W..N.N.F.N.F",
+    "W.N...W.NF.NNFNN.N...N..",
+    "F.N.N.W..........F.W...F",
+    "..W.N.WFNNNNNNNNNN.W.N.F",
+    "..W................F.N..",
+    "N.W..FW.FWW..W.F.WWW.N.F",
+    "N.F..................W.F",
+    "N.NNNNNNNNNNNNNNNNNNFW..",
+    "F......................W",
+    "WW.FFF..WFF.W.FFF.NNNNFW"
+   ],
+   "jeroos": [
+    {
+     "row": 14,
+     "col": 14,
+     "dir": "EAST"
+    }
+   ]
+  }
+ ]
+}

@@ -89,7 +89,8 @@ export default function JerooEditor({ value, onChange, onRun, parse, runError, p
         ...historyKeymap,
       ]),
       EditorView.updateListener.of((u) => u.docChanged && cb.current.onChange(u.state.doc.toString())),
-      EditorView.contentAttributes.of({ "aria-label": "Jeroo program", spellcheck: "false", autocorrect: "off", autocapitalize: "off" }),
+      // tabindex makes the editable area count as the scroller's focusable content.
+      EditorView.contentAttributes.of({ tabindex: "0", "aria-label": "Jeroo program", spellcheck: "false", autocorrect: "off", autocapitalize: "off" }),
     ];
     const v = new EditorView({ parent: host.current!, state: EditorState.create({ doc: value, extensions: exts }) });
     view.current = v;

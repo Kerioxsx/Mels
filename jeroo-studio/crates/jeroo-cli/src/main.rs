@@ -22,7 +22,9 @@ const USAGE: &str = "usage:
   jeroo batch [--max-lines N] [--trace]   JSONL cases on stdin -> JSONL results
   jeroo api   <command>                  JSON args on stdin, JSON reply on stdout
               (parse_jsc parse_map run_sim core_info import_files verify_assignment
-               plan_export export_zip export_jsc save_project read_rules read_figures solve)
+               plan_export export_zip export_jsc save_project read_rules read_figures solve
+               pdf_page assist_status assist_settings assist_set_key assist_clear_key
+               assist_preview assist_run assist_accept)
   jeroo export <inputs...> -o <out.zip> [--force]
               build the assignments zip from zips, projects, PDFs, maps, code and folders;
               refused unless every assignment verifies (--force writes it anyway)

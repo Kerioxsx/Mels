@@ -1113,8 +1113,14 @@ button:disabled {
   gap: 10px;
   padding: 6px 0 12px;
   position: relative;
-  opacity: 0.55;
-  transition: opacity var(--dur-base) var(--ease-out);
+  transition: color var(--dur-base) var(--ease-out);
+}
+/* Waiting steps are quieter, but their text keeps AA contrast. */
+.step-waiting {
+  color: var(--text-dim);
+}
+.step-waiting .step-dot {
+  opacity: 0.6;
 }
 .step:not(:last-child)::before {
   content: "";
@@ -1124,9 +1130,6 @@ button:disabled {
   bottom: 0;
   width: 2px;
   background: var(--panel-border);
-}
-.step:not(.step-waiting) {
-  opacity: 1;
 }
 .step-dot {
   flex: none;

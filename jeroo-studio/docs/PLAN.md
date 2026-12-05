@@ -629,6 +629,13 @@ capability is needed.
 
 ---
 
+> **As built (M11):** accessibility is checked with axe-core on every
+> screen (`ui/tests/ui_a11y.cjs`), performance with `ui/tests/ui_perf.cjs`,
+> coverage with `tools/coverage.py` (`docs/COVERAGE.md`). The installer is
+> built in CI from `src-tauri/tauri.release.conf.json` (engine sidecar) and
+> is unsigned; `docs/RELEASE.md` explains what that means for users and how
+> to sign it later.
+
 ## 13. Data and corpus plan
 
 - The user supplies their real PDFs and maps; copy them into `corpus/` and hand-write `expected/<lab>/goal.json` and `rules.json` once per lab. These are the ground truth for vision, rules, and planner tests.

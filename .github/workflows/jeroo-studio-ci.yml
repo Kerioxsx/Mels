@@ -52,6 +52,8 @@ jobs:
           node tests/ui_solve.cjs
           node tests/ui_analyze.cjs
           node tests/ui_assist.cjs
+          node tests/ui_a11y.cjs
+          node tests/ui_perf.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -80,3 +82,52 @@ jobs:
         run: |
           cargo build --release -p jeroo-cli
           python tools/diff_sims.py --cases 2000
+
+  installer:
+    name: installer (windows, unsigned)
+    runs-on: windows-latest
+    needs: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: jeroo-studio }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: engine sidecar (PyInstaller)
+        shell: pwsh
+        run: ./tools/build_engine.ps1
+      - name: app and installers (NSIS, MSI)
+        run: |
+          npm ci --prefix ui
+          npx --yes @tauri-apps/cli@2.13.0 build --config src-tauri/tauri.release.conf.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jeroo-studio-windows-unsigned
+          path: |
+            jeroo-studio/target/release/bundle/nsis/*.exe
+            jeroo-studio/target/release/bundle/msi/*.msi
+
+
+  coverage:
+    name: coverage report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: llvm-tools-preview }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: jeroo-studio }
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pytest pytest-cov pymupdf numpy
+      - run: python tools/coverage.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            jeroo-studio/docs/COVERAGE.md
+            jeroo-studio/target/coverage

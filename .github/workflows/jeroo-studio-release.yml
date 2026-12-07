@@ -1,69 +1,139 @@
 name: jeroo-studio release
 
-# Publishes Jeroo Studio v0.1.0 once this file reaches the default branch
-# (merging the PR). Uses the installers CI already built and checked from
-# commit d32db3a, verifies their SHA-256 against the committed hash file,
-# and does nothing if the release already exists.
+# Publishes a Jeroo Studio release when a new version reaches the default
+# branch (merging the PR): the version in src-tauri/tauri.conf.json becomes
+# tag v<version>. Nothing happens if that release already exists.
+#
+# The Windows installers are signed for the in-app updater with the
+# TAURI_SIGNING_PRIVATE_KEY / TAURI_SIGNING_PRIVATE_KEY_PASSWORD secrets;
+# latest.json (read by the app's "Check for updates") points at the NSIS
+# installer and carries its signature.
 
 on:
   push:
     branches: [claude/new-session-y7uah4]
     paths:
-      - .github/workflows/jeroo-studio-release.yml
+      - jeroo-studio/src-tauri/tauri.conf.json
       - jeroo-studio/docs/releases/**
+      - .github/workflows/jeroo-studio-release.yml
   workflow_dispatch:
 
 permissions:
   contents: write
-  actions: read
 
 env:
-  TAG: v0.1.0
-  TARGET: d32db3a67b16296687d082947c829d51c2d9ecf7
-  BUILD_RUN: "47467487558"
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
 
 jobs:
-  publish:
+  check:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      exists: ${{ steps.v.outputs.exists }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Skip if already released
-        id: check
+      - id: v
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists."
+          VER=$(jq -r .version jeroo-studio/src-tauri/tauri.conf.json)
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VER" >/dev/null 2>&1; then
+            echo "Release v$VER already exists."
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
+            test -f "jeroo-studio/docs/releases/v$VER.md" || { echo "::error::missing jeroo-studio/docs/releases/v$VER.md"; exit 1; }
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Download installers from the CI build
-        if: steps.check.outputs.exists == 'false'
+  build:
+    needs: check
+    if: needs.check.outputs.exists == 'false'
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: jeroo-studio
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    steps:
+      - name: signing key present
+        shell: bash
         run: |
-          gh run download "$BUILD_RUN" -n jeroo-studio-windows-unsigned -D dl
-          mkdir up
-          cp "dl/nsis/Jeroo Studio_0.1.0_x64-setup.exe" up/JerooStudio_0.1.0_x64-setup.exe
-          cp "dl/msi/Jeroo Studio_0.1.0_x64_en-US.msi" up/JerooStudio_0.1.0_x64_en-US.msi
-          cp jeroo-studio/docs/releases/v0.1.0-SHA256SUMS.txt up/SHA256SUMS.txt
-          cp jeroo-studio/docs/COVERAGE.md up/COVERAGE.md
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Add the TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD repository secrets (Settings > Secrets and variables > Actions), then re-run this workflow."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: jeroo-studio }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: engine sidecar (PyInstaller)
+        shell: pwsh
+        run: ./tools/build_engine.ps1
+      - name: app, installers and updater signatures
+        shell: bash
+        run: |
+          npm ci --prefix ui
+          # The release settings plus signed updater files (only here: CI
+          # builds have no signing key).
+          jq '.bundle.createUpdaterArtifacts = true' src-tauri/tauri.release.conf.json > src-tauri/tauri.signed.conf.json
+          npx --yes @tauri-apps/cli@2.13.0 build --config src-tauri/tauri.signed.conf.json
+      - name: collect files and latest.json
+        shell: bash
+        env:
+          VER: ${{ needs.check.outputs.version }}
+        run: |
+          mkdir -p ../up
+          B=target/release/bundle
+          cp "$B/nsis/Jeroo Studio_${VER}_x64-setup.exe" "../up/JerooStudio_${VER}_x64-setup.exe"
+          cp "$B/nsis/Jeroo Studio_${VER}_x64-setup.exe.sig" "../up/JerooStudio_${VER}_x64-setup.exe.sig"
+          cp "$B/msi/Jeroo Studio_${VER}_x64_en-US.msi" "../up/JerooStudio_${VER}_x64_en-US.msi"
+          cp docs/COVERAGE.md ../up/COVERAGE.md
+          python - <<'PY'
+          import json, os, datetime
+          ver = os.environ["VER"]
+          repo = os.environ["GH_REPO"]
+          sig = open(f"../up/JerooStudio_{ver}_x64-setup.exe.sig").read().strip()
+          notes = open(f"docs/releases/v{ver}.md", encoding="utf-8").read()
+          json.dump({
+              "version": ver,
+              "notes": notes.split("\n## ")[0].strip()[:1500],
+              "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "platforms": {"windows-x86_64": {
+                  "signature": sig,
+                  "url": f"https://github.com/{repo}/releases/download/v{ver}/JerooStudio_{ver}_x64-setup.exe",
+              }},
+          }, open("../up/latest.json", "w"), indent=2)
+          PY
+          cd ../up && sha256sum JerooStudio_* > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jeroo-studio-release
+          path: up/*
 
-      - name: Verify hashes
-        if: steps.check.outputs.exists == 'false'
+  publish:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    env:
+      VER: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: jeroo-studio-release, path: up }
+      - name: verify
         working-directory: up
-        run: sha256sum -c SHA256SUMS.txt
-
-      - name: Publish release
-        if: steps.check.outputs.exists == 'false'
         run: |
-          gh release create "$TAG" \
-            --target "$TARGET" \
-            --title "Jeroo Studio 0.1.0" \
-            --notes-file jeroo-studio/docs/releases/v0.1.0.md \
-            up/JerooStudio_0.1.0_x64-setup.exe \
-            up/JerooStudio_0.1.0_x64_en-US.msi \
-            up/SHA256SUMS.txt \
-            up/COVERAGE.md
-          echo "Published: https://github.com/$GH_REPO/releases/tag/$TAG"
+          sha256sum -c SHA256SUMS.txt
+          jq -e --arg v "$VER" '.version == $v and (.platforms["windows-x86_64"].signature | length > 50)' latest.json
+      - name: publish release
+        run: |
+          gh release create "v$VER" \
+            --target "$GITHUB_SHA" \
+            --title "Jeroo Studio $VER" \
+            --notes-file "jeroo-studio/docs/releases/v$VER.md" \
+            up/*
+          echo "Published: https://github.com/$GH_REPO/releases/tag/v$VER"

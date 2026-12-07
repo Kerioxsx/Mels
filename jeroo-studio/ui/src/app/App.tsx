@@ -16,6 +16,7 @@ import { useAssist } from "../state/assist";
 import Toasts from "../components/Toasts";
 import CodePane from "../editor/CodePane";
 import { useStore } from "../state/store";
+import { shouldAutoCheck, useUpdates } from "../state/updates";
 
 export default function App() {
   const s = useStore();
@@ -24,6 +25,15 @@ export default function App() {
 
   // Lint shortly after typing stops.
   useEffect(() => void useAssist.getState().loadStatus(), []);
+  // Once a day, look for a new version; say so only if there is one.
+  useEffect(() => {
+    if (!shouldAutoCheck()) return;
+    const t = window.setTimeout(async () => {
+      const found = await useUpdates.getState().check(true);
+      if (found) useStore.getState().toast(`Jeroo Studio ${found.version} is available. Install it from Settings, Updates.`, "ok");
+    }, 4000);
+    return () => window.clearTimeout(t);
+  }, []);
   useEffect(() => {
     window.clearTimeout(lintTimer.current);
     lintTimer.current = window.setTimeout(() => void useStore.getState().lint(), 220);

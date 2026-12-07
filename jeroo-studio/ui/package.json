@@ -1,7 +1,7 @@
 {
   "name": "jeroo-studio-ui",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -21,6 +21,8 @@
     "@lezer/highlight": "^1.2.5",
     "@tauri-apps/api": "^2.9.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-process": "2.4.0",
+    "@tauri-apps/plugin-updater": "2.14.1",
     "blockly": "^13.4.0",
     "lucide-react": "^1.86.0",
     "react": "^19.2.0",

@@ -17,7 +17,8 @@ def call(obj):
 def test_ping():
     r = call({"jsonrpc": "2.0", "id": 1, "method": "engine.ping"})
     assert r["id"] == 1
-    assert r["result"]["version"] == "0.1.0"
+    from jeroo_engine import __version__
+    assert r["result"]["version"] == __version__
     assert "ping" in r["result"]["capabilities"]
 
 

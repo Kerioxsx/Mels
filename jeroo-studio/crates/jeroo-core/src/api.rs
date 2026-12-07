@@ -166,6 +166,20 @@ pub fn run_sim(source: &str, map: &str) -> Result<SimReply, String> {
     Ok(SimReply { result, trace_note })
 }
 
+/// One simulation as `{"compile_error": …}`, `{"map_error": …}` or
+/// `{"result": RunResult}`: the shape `jeroo batch` prints and the Python
+/// engine's `sim.run` returns, so the two can be compared as JSON values.
+pub fn envelope(code: &str, map: &str, opts: RunOptions) -> serde_json::Value {
+    let island = match jev::parse(map) {
+        Ok(i) => i,
+        Err(e) => return serde_json::json!({ "map_error": e.to_string() }),
+    };
+    match jsc::read(code) {
+        Err(e) => serde_json::json!({ "compile_error": e }),
+        Ok(prog) => serde_json::json!({ "result": run(&prog, &island, opts) }),
+    }
+}
+
 /// Dispatch by name, for `jeroo api <cmd>` and the browser dev server.
 /// Args are a JSON object: `{source}`, `{map}` or `{source, map}`.
 pub fn call(cmd: &str, args: &serde_json::Value) -> Result<serde_json::Value, String> {

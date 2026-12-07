@@ -1,0 +1,69 @@
+name: jeroo-studio release
+
+# Publishes Jeroo Studio v0.1.0 once this file reaches the default branch
+# (merging the PR). Uses the installers CI already built and checked from
+# commit d32db3a, verifies their SHA-256 against the committed hash file,
+# and does nothing if the release already exists.
+
+on:
+  push:
+    branches: [claude/new-session-y7uah4]
+    paths:
+      - .github/workflows/jeroo-studio-release.yml
+      - jeroo-studio/docs/releases/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  TAG: v0.1.0
+  TARGET: d32db3a67b16296687d082947c829d51c2d9ecf7
+  BUILD_RUN: "47467487558"
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip if already released
+        id: check
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download installers from the CI build
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          gh run download "$BUILD_RUN" -n jeroo-studio-windows-unsigned -D dl
+          mkdir up
+          cp "dl/nsis/Jeroo Studio_0.1.0_x64-setup.exe" up/JerooStudio_0.1.0_x64-setup.exe
+          cp "dl/msi/Jeroo Studio_0.1.0_x64_en-US.msi" up/JerooStudio_0.1.0_x64_en-US.msi
+          cp jeroo-studio/docs/releases/v0.1.0-SHA256SUMS.txt up/SHA256SUMS.txt
+          cp jeroo-studio/docs/COVERAGE.md up/COVERAGE.md
+
+      - name: Verify hashes
+        if: steps.check.outputs.exists == 'false'
+        working-directory: up
+        run: sha256sum -c SHA256SUMS.txt
+
+      - name: Publish release
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          gh release create "$TAG" \
+            --target "$TARGET" \
+            --title "Jeroo Studio 0.1.0" \
+            --notes-file jeroo-studio/docs/releases/v0.1.0.md \
+            up/JerooStudio_0.1.0_x64-setup.exe \
+            up/JerooStudio_0.1.0_x64_en-US.msi \
+            up/SHA256SUMS.txt \
+            up/COVERAGE.md
+          echo "Published: https://github.com/$GH_REPO/releases/tag/$TAG"

@@ -380,6 +380,29 @@ static source-count rule kind that follows method calls.
 
 All deterministic, explainable, and always re-verified.
 
+> **As built (M7):** the planner is the Rust crate `crates/jeroo-plan`, not
+> Python `planner/*.py`. It runs thousands of candidate programs per solve,
+> and in Rust they run on the same interpreter as the export gate (no
+> second simulator to keep in step, about 100x faster than a Python loop).
+> Direct routes are BFS over `(row, col, dir)` with tasks visited in every
+> order for up to a few targets; loop programs come from wall-following and
+> row-sweeping strategies whose `while`/`if` conditions are learned from
+> the run, plus a bounded search over small loop bodies when no strategy
+> fits. Every candidate is run for real and ranked by: meets the goal on
+> every map, passes every rule, highest credit tier, works on the changed
+> maps, fewest lines.
+>
+> **As built (M8):** code shaping is `crates/jeroo-plan/src/shape.rs`.
+> Each Jeroo calls one entry method (Jeroos with the same route share it);
+> repeats become methods (a repeated unit, `a b a b`, becomes two calls of
+> `a b`); with `while` allowed or required, runs of one statement become
+> `while` loops whose condition is learned from the sensor readings before
+> each repeat and after the last; "use an if" wraps a statement in a test
+> that holds every time it runs; methods over the line limit are cut into
+> parts. Method names come from what they do (`hopPlant`, `hopPlantFive`,
+> `turnAround`, `solvePart1`). Variant maps exist for goals that pick
+> flowers (see UNVERIFIED.md U24).
+
 **Graph search (`graph.py`).** State `(row, col, dir)`. Moves: hop, turn left, turn right. BFS gives shortest instruction count; A* with Manhattan heuristic for speed. Obstacles: nets, water, off-island, and the final or current cells of other Jeroos as the schedule dictates. Output: raw step list, then run-length collapse into `hop(n)`.
 
 **Task derivation (`tasks.py`).** From the Goal produce a task set: plant list, pick list, net-removal list (needs `toss()` facing the net from an adjacent cell with a flower in hand), and per-Jeroo final pose. Net-removal requires flowers; account for the flower budget and re-pick opportunities.
@@ -431,6 +454,21 @@ All deterministic, explainable, and always re-verified.
 - Used only for: (a) structured rule extraction from text and page images when L1 rules have low confidence, (b) reading a figure when vision confidence is low, (c) explaining a failed plan.
 - Strict JSON-schema output; results are marked `provenance: "llm"` and **always** shown in review and run through the verifier. A model's suggestion is never applied silently.
 - Send only the pages needed; show the user what will be sent before the first call.
+
+> **As built (M10):** the engine builds the request (`engine/jeroo_engine/llm/`)
+> so the preview and what is sent are the same object; Rust (`crates/jeroo-io/src/assist.rs`)
+> keeps the key in the OS credential store through the `keyring` crate and
+> passes it to the engine for one call. Every send needs the digest of the
+> preview the user saw, so a changed request cannot go out unseen; the
+> preview is shown before each call, not only the first. Requests use the
+> official `anthropic` Python SDK with strict JSON-schema output
+> (`output_config.format`) and server-side refusal fallbacks; the default
+> model is `claude-opus-5-5` (editable in Settings). Rule suggestions arrive
+> unconfirmed with `provenance: "llm"`; a picture reading arrives as a goal
+> the user may accept (it then becomes theirs); an explanation is text only.
+> Model buttons are hidden while the assist is off. Tests use a mock
+> provider (`JEROO_LLM_MOCK`) and a test key store (`JEROO_TEST_KEYSTORE`);
+> no real API call is made by the test suite (UNVERIFIED.md U26).
 
 ---
 
@@ -590,6 +628,13 @@ capability is needed.
 | M11 | Polish and release | Accessibility pass, perf pass, installer, docs, signed or documented unsigned build | All tests green; coverage report published |
 
 ---
+
+> **As built (M11):** accessibility is checked with axe-core on every
+> screen (`ui/tests/ui_a11y.cjs`), performance with `ui/tests/ui_perf.cjs`,
+> coverage with `tools/coverage.py` (`docs/COVERAGE.md`). The installer is
+> built in CI from `src-tauri/tauri.release.conf.json` (engine sidecar) and
+> is unsigned; `docs/RELEASE.md` explains what that means for users and how
+> to sign it later.
 
 ## 13. Data and corpus plan
 

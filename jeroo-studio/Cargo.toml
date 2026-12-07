@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["crates/jeroo-core", "crates/jeroo-cli", "src-tauri"]
-default-members = ["crates/jeroo-core", "crates/jeroo-cli"]
+members = ["crates/jeroo-core", "crates/jeroo-plan", "crates/jeroo-io", "crates/jeroo-cli", "src-tauri"]
+default-members = ["crates/jeroo-core", "crates/jeroo-plan", "crates/jeroo-io", "crates/jeroo-cli"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,3 +12,9 @@ license = "MIT"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+
+# The planner searches many programs; keep it fast in test builds too.
+[profile.dev.package.jeroo-plan]
+opt-level = 3
+[profile.dev.package.jeroo-core]
+opt-level = 2

@@ -1,0 +1,18 @@
+[package]
+name = "jeroo-io"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Jeroo Studio projects: import, export, zip layout, verification gate, engine client"
+
+[dependencies]
+jeroo-core = { path = "../jeroo-core" }
+jeroo-plan = { path = "../jeroo-plan" }
+serde.workspace = true
+serde_json.workspace = true
+zip = { version = "2", default-features = false, features = ["deflate"] }
+base64 = "0.22"
+keyring = { version = "3", features = ["apple-native", "windows-native", "linux-native"] }
+
+[dev-dependencies]
+zip = { version = "2", default-features = false, features = ["deflate"] }

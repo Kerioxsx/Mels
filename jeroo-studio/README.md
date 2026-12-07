@@ -13,12 +13,21 @@ back in an animated simulator. The full specification is
 | M1 `jeroo-core`: `.jev`/`.jsc` parse and write, interpreter, trace, CLI | done |
 | M2 Python reference simulator + differential suite | done: 0 mismatches over 10,000 random cases (x2 runs) |
 | M3 UI shell + simulator view | done: canvas island, editor with live errors, playback and scrubbing, crash effects, reduced motion; 60 fps measured |
-| M4 to M11 | not started |
+| M4 Import/export | done: course zip round-trips exactly (entries, order, bytes, dates); export gated on Rust + Python agreement on every map |
+| M5 Rules engine | done: rules read from the PDF text (OCR for scanned pages), 100% exact on the 5 labeled corpus PDFs (31 of 31 rules, tiers and pages included; target 95%); rules gate the export and show as review chips |
+| M6 Vision | done: island pictures found, gridded and matched to their map; 100% of 6,912 cells right on the 12 corpus pictures (target 99%); every picture matched to the right `.jev`; corrections are taught and every picture read again (teach reaches 100% on an unfamiliar palette in 4 clicks). Screenshots: `docs/img/m6-1-pictures.png`, `m6-2-correct-a-cell.png` |
+| M7 Goal and planner v1 | done: goals built from the start/end pictures; a `goal:<map>` check per map (the four course solutions meet their pictures); **Solve** plans code from the goal and rules and both simulators check it: all four corpus labs solved from their PDFs alone (Maze_Four 100%, Real_Maze and Super_Maze every rule, Harvester 90%, the same as the course solution; 100% looks impossible, see UNVERIFIED.md). `jeroo solve` does the same from the command line. Screenshot: `docs/img/m7-1-solve.png` |
+| M8 Planner v2 | done: code shaped to the rules: entry methods shared between Jeroos, repeats pulled into named methods, line limits for main and every method met by splitting, `while` loops and `if` tests with conditions learned from the route when a lab requires them, bans respected. Beautify (4 Jeroos, 52 flowers) solves with no loops and 4-line methods, with a required `while`, and with a required `if`; an impossible main limit is reported, never faked. Flower-picking goals are also checked on changed maps, and code that works on them ranks first (Harvester's loop: 16 of 16) |
+| M9 Analyze and Review | done: **Analyze** runs every assignment through text and rules, island pictures, goal, plan and verify, one after another, each step lighting up with what it found (progress ring, timer, stop), and offers the planned code; **Review** shows the lab sheet with its pictures outlined and rule sentences marked next to the rules (confirm, delete, jump to the sentence) and each map's goal, which can be edited (then kept as yours) or rebuilt from the pictures; the island draws the goal as dashed targets and outlines in red where a run's end misses it. The whole flow passes end to end on the course zip (`ui/tests/ui_analyze.cjs`). Screenshots: `docs/img/m9-1-analyze.png`, `m9-2-review.png`, `m9-3-goal.png` |
+| M10 Optional model assist | done, off by default: **Settings** stores your own Anthropic API key in the system credential store (never in a file, a reply or a log) and turns the assist on; then **Review** can ask Claude to read the rules or a page's pictures and **Solve** can ask why a plan fails. Each ask first shows exactly what will be sent (text in full, images by size, destination and model), and only that request can be sent. Answers are suggestions: rules arrive unconfirmed with a "model" badge, a picture reading is a goal you may accept, and the verifier checks everything. Tested with a mock model (`ui/tests/ui_assist.cjs`, `crates/jeroo-io/tests/assist.rs`, `engine/tests/test_llm.py`); see UNVERIFIED U26. Needs `pip install -e engine[llm]`. Screenshots: `docs/img/m10-1-settings.png`, `m10-2-preview.png`, `m10-3-suggestions.png` |
+| M11 Polish and release | done: **accessibility** — axe-core (WCAG 2.1 A/AA) finds no violations on the main view and every sheet, in light and dark, including after a run and the assist sheets (`ui/tests/ui_a11y.cjs`; fixed stepper contrast and editor scroller focus). **Performance** — app ready in about 0.25 s, 60 fps while a long run plays at 16x and while scrubbing (p95 frame 16.8 ms), vendor code split into cached chunks (`ui/tests/ui_perf.cjs`). **Coverage** — Rust 86.8%, Python 86.1% of lines (`docs/COVERAGE.md`, `tools/coverage.py`, HTML in the CI `coverage` artifact); new CLI and API dispatch tests. **Installer** — NSIS and MSI built by CI with the frozen engine as a sidecar; unsigned, documented in `docs/RELEASE.md` (SmartScreen, signing when a certificate exists, install/update/uninstall, release checklist) |
+| M10 to M11 | not started |
 
 ## Layout
 
 ```
 crates/jeroo-core   island model, .jev/.jsc formats, parser, interpreter, trace
+crates/jeroo-io     projects, zip import/export, export gate, engine client
 crates/jeroo-cli    `jeroo` command-line tool
 src-tauri           desktop shell (Tauri 2) and engine supervisor
 ui                  React + TypeScript + Vite + Tailwind front end
@@ -33,9 +42,10 @@ docs                PLAN, UNVERIFIED, FORMATS, IPC
 cargo test -p jeroo-core -p jeroo-cli
 cargo run -p jeroo-cli -- run crates/jeroo-core/tests/fixtures/Maze_Four.jsc crates/jeroo-core/tests/fixtures/MazeFour.jev
 cargo run -p jeroo-cli -- fmt some_file.jsc        # convert to native layout, drop comments
+cargo run -p jeroo-cli -- export ~/Downloads/lab5 -o Jeroo_Assignments.zip   # verify, then zip
 
 # Python engine (includes the reference simulator in engine/jeroo_engine/sim)
-cd engine && python -m pytest -q
+cd engine && pip install -e ".[pdf,dev]" && python -m pytest -q   # PDF reading: PyMuPDF; OCR: RapidOCR; pictures: numpy
 
 # Differential test: Rust and Python simulators must agree exactly
 cargo build --release -p jeroo-cli
@@ -51,10 +61,11 @@ cargo tauri dev            # from src-tauri/
 # UI in a plain browser (calls the real Rust simulator through `jeroo api`)
 cargo build --release -p jeroo-cli
 cd ui && npm run dev                       # http://localhost:5173
-npm run build && npx vite preview &        # then: node tests/ui_smoke.cjs
+npm run build && npx vite preview &        # then: node tests/ui_smoke.cjs; node tests/ui_projects.cjs; node tests/ui_rules.cjs; node tests/ui_pictures.cjs; node tests/ui_solve.cjs; node tests/ui_analyze.cjs
+# ui_assist.cjs needs the preview started with JEROO_CONFIG_DIR, JEROO_TEST_KEYSTORE and JEROO_LLM_MOCK=tests/assist_mock.json
 ```
 
-Keys: Ctrl+Enter runs; outside the editor, Space plays or pauses, Left/Right
+Keys: Ctrl+Enter runs, Ctrl+O opens, Ctrl+S saves the project, Ctrl+E exports; outside the editor, Space plays or pauses, Left/Right
 step, Home/End jump, `[` and `]` change speed. The Motion menu (system, full,
 reduced, off) follows the Windows "animation effects" setting until changed.
 

@@ -70,5 +70,10 @@ def serve(methods: dict[str, Handler], stdin: TextIO = sys.stdin, stdout: TextIO
             continue
         resp = handle_line(line, methods)
         if resp is not None:
-            stdout.write(json.dumps(resp, separators=(",", ":")) + "\n")
+            try:
+                out = json.dumps(resp, separators=(",", ":"))
+            except (TypeError, ValueError) as e:  # a handler returned something JSON can't hold
+                print(f"unserializable reply: {e!r}", file=sys.stderr)
+                out = json.dumps(_error(resp.get("id"), INTERNAL_ERROR, f"internal error: {e}"), separators=(",", ":"))
+            stdout.write(out + "\n")
             stdout.flush()

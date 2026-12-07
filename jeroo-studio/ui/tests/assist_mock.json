@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "rules": [
+      {"kind": "ban_construct", "item": "while", "max": null, "row": null, "col": null, "names": [],
+       "tier": null, "page": 1, "source_text": "Repetition must be written out by hand in this lab.", "confidence": 0.85},
+      {"kind": "pick_at", "item": null, "max": null, "row": 2, "col": 99, "names": [],
+       "tier": null, "page": 1, "source_text": "", "confidence": 0.3}
+    ]
+  },
+  "explain": {"summary": "The plan needs a loop that the rules ban.", "steps": ["Write each hop out by hand."]}
+}

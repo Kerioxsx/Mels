@@ -1,11 +1,11 @@
 pub mod commands;
-pub mod sidecar;
 
-use sidecar::{resolve_engine, Engine};
+use jeroo_io::engine::{resolve_engine, Engine};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         // Started lazily on the first call; killed when the app state drops.
         .manage(Engine::new(resolve_engine()))
         .invoke_handler(tauri::generate_handler![
@@ -14,6 +14,9 @@ pub fn run() {
             commands::parse_jsc,
             commands::parse_map,
             commands::run_sim,
+            commands::project_api,
+            commands::import_paths,
+            commands::write_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Jeroo Studio");

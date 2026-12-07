@@ -5,6 +5,7 @@
 pub mod api;
 pub mod ast;
 pub mod error;
+pub mod goal;
 pub mod interp;
 pub mod island;
 pub mod jev;
@@ -12,6 +13,7 @@ pub mod jsc;
 pub mod lexer;
 pub mod names;
 pub mod parser;
+pub mod rules;
 pub mod trace;
 
 pub use error::{CompileError, Span};

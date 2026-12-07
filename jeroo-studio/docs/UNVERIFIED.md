@@ -36,6 +36,19 @@ five real solutions from `Jeroo_Assignments.zip` on their real maps:
 | U10 | Jeroo `if`/`while` in the main section (`while j.isClear(AHEAD):`) | Supported | A real file that does it |
 | U11 | Reusing a Jeroo variable name (`a = Jeroo()` twice) | Compile error | Jeroo's behaviour |
 | U12 | `W` (water) cells inside the island in `.jev` | Parsed as water; hopping in crashes | Already in RealMaze.jev, so parsing is real; crash-on-entry follows from the lab text but no crash sample yet |
+| U14 | Extra folders in the course zip (`All_In_One/All.jsc`) | Kept and exported as extra files; extra code must compile and is rewritten native, but is not run (no map is paired with it) | What `All.jsc` is for: if it should pass on some map, which one |
+| U15 | Dates of new or changed files in an exported zip | Current time in UTC (zip dates carry no time zone; the course zip's dates look like local time) | Whether local time matters to the course |
+| U16 | How "uses" are counted for limits like "only one hop()" | Each call site of a method counts that method's uses again (from main); uncalled methods count once; sensors count inside `while`/`if`/`elif` conditions | A graded example where a helper method is called more than once |
+| U17 | Credit tiers | Tier N's rules include every lower tier's ("do everything for 80% plus"); untiered rules always apply; export checks the chosen tier, default the highest | Whether a lab ever lists tiers that are not cumulative |
+| U18 | "Start the loop one time" | No `while` runs inside another loop (directly or through calls) and none is reached from two call sites | A graded example |
+| U19 | Which island picture is the start and which the end | Pictures side by side on one row: left is the starting island, right the ending island; a caption with "start"/"end" overrides | A lab whose pictures are stacked, or captioned differently |
+| U20 | Ground under a Jeroo in a picture | Taken from the matched map (it cannot be seen). A Jeroo in an ending picture often reads below the confidence line (its only examples come from the starting picture) and is shown as "to check" | A lab where a Jeroo ends on a flower or a planted cell |
+| U21 | Jeroo arrow style | Blue arrow, pointing toward its thinner end; any other style must be taught once (then matched by rotation) | Pictures from another Jeroo version or theme |
+| U22 | Picture styles without a `.jev` | Built-in colour rules (course palette), half confidence, everything amber until taught | A lab sheet whose map file is not provided |
+| U23 | Ending facing when the end picture shows a Jeroo | The arrow read from the picture is part of the goal; when the right cell is reached but the facing differs and that arrow was read with low confidence, it is a warning, not a failure (a Jeroo missing from the cell always fails) | A lab that says "facing does not matter" |
+| U24 | Planned loop programs on other maps | A program must meet the goal on every map the lab provides. When the goal picks flowers, it is also run on 8 changed copies of each map (a random half of those flowers kept, same start and end) and programs that work on all of them rank first. Maze-type goals get no changed maps (a changed maze has no known goal), so a loop learned from one maze can rely on its layout | A lab graded on hidden maps; what "works on any map" means for a maze lab |
+| U25 | Methods a planned program is split into | Long methods are cut into parts in order (`solvePart1`, ...) to fit "at most N lines"; a `while` the planner adds tests sensors learned from the route (for example `while self.isClear(RIGHT): self.hop()`), checked on the lab's maps; an `if` it adds for "use an if" tests something that is always true there | Whether graders accept a mechanical split, or an `if` whose test never fails |
+| U26 | The model assist against the real API | Built and tested with a mock provider and a fake SDK client (request shape: strict JSON schema, refusal fallbacks, error mapping); no real API call was made because the build has no key. How well Claude reads these handouts and pictures is not measured. On Linux the key goes to the kernel keyring, which needs a session keyring (not present in containers); the Windows Credential Manager path is tested by the Windows CI job, macOS Keychain is untested | A run with a real key over the corpus labs |
 | U13 | What "executed line" means for the 3,000,000 limit | Each statement, and each `if`/`elif`/`while` test, counts 1 | Jeroo's own counter |
 
 ## Notes about the uploaded files
@@ -49,3 +62,16 @@ five real solutions from `Jeroo_Assignments.zip` on their real maps:
   `beautify_with_row_first_constructors_outlines_the_cross`). The file is a
   good style sample (small reusable methods, `def main():` wrapper); only its
   numbers are swapped.
+
+- The course's `Harvester.jsc` uses `isFlower(HERE)` twice (the `while`
+  condition and the `if`). Harvester 2's 100% tier allows one, so with every
+  rule confirmed the gate passes it for 90% credit and fails it for 100%
+  (test `course_solutions_meet_their_lab_rules`). The other three course
+  solutions meet every rule of their lab sheets.
+
+- Planned from its pictures, Harvester 2 also reaches 90%, not 100%. Map 2a
+  has no flower at (23, 0) and map 2b does, so one program must test
+  `isFlower(HERE)` both to pick and to know when to stop; with one
+  `isFlower(HERE)` allowed, no loop the planner can build ends right on
+  both maps (test `harvester_both_maps`). If the course expects 100%, a
+  graded 100% solution would show which reading of the rules is meant.

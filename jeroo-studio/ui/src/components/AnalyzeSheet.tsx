@@ -51,6 +51,8 @@ export default function AnalyzeSheet() {
   const analyzeAll = useStore((s) => s.analyzeAll);
   const cancel = useStore((s) => s.cancelAnalyze);
   const applyPlanned = useStore((s) => s.applyPlanned);
+  const unlocked = useStore((s) => s.solverUnlocked);
+  const stages = unlocked ? STAGES : STAGES.filter((id) => id !== "plan");
   const select = useStore((s) => s.select);
   const setReviewOpen = useStore((s) => s.setReviewOpen);
   const close = useCallback(() => setOpen(false), [setOpen]);
@@ -68,8 +70,8 @@ export default function AnalyzeSheet() {
   }, [analyzing]);
 
   if (!open) return null;
-  const total = list.length * STAGES.length;
-  const finished = list.reduce((k, a) => k + STAGES.filter((id) => !["waiting", "running"].includes(analysis[a.name]?.stages[id].state ?? "waiting")).length, 0);
+  const total = list.length * stages.length;
+  const finished = list.reduce((k, a) => k + stages.filter((id) => !["waiting", "running"].includes(analysis[a.name]?.stages[id].state ?? "waiting")).length, 0);
   const frac = total ? finished / total : 0;
   const starts = list.map((a) => analysis[a.name]?.started).filter((x): x is number => !!x);
   const ends = list.map((a) => analysis[a.name]?.finished).filter((x): x is number => !!x);
@@ -139,7 +141,7 @@ export default function AnalyzeSheet() {
           <section aria-label={shown ? `Steps for ${shown}` : "Steps"} className="stepper-wrap">
             {shown && (
               <ol className="stepper" data-testid="stepper">
-                {STAGES.map((id) => {
+                {stages.map((id) => {
                   const s = cur?.stages[id] ?? { state: "waiting" as StageState, note: "" };
                   return (
                     <li key={id} className={`step step-${s.state}`} data-stage={id} data-state={s.state}>
@@ -159,7 +161,7 @@ export default function AnalyzeSheet() {
             )}
             {shown && cur?.finished && (
               <div className="flex flex-wrap gap-2">
-                {cur.solved?.verified && cur.solved.code && (
+                {unlocked && cur.solved?.verified && cur.solved.code && (
                   <button type="button" className="chip solve-use" onClick={() => applyPlanned([shown])}>
                     Use planned code
                   </button>
@@ -177,7 +179,7 @@ export default function AnalyzeSheet() {
                 </button>
               </div>
             )}
-            {shown && cur?.solved?.code && cur.solved.verified && (
+            {unlocked && shown && cur?.solved?.code && cur.solved.verified && (
               <pre className="solve-code mono" tabIndex={0} aria-label={`Planned code for ${shown}`}>
                 {cur.solved.code}
               </pre>
@@ -185,7 +187,7 @@ export default function AnalyzeSheet() {
           </section>
         </div>
 
-        {!analyzing && usable.length > 0 && (
+        {unlocked && !analyzing && usable.length > 0 && (
           <footer className="sheet-actions">
             <button type="button" className="chip solve-use" onClick={() => applyPlanned(usable.map((a) => a.name))}>
               Use planned code where yours is missing or fails ({usable.length})

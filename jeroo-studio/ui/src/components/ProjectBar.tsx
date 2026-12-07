@@ -11,6 +11,7 @@ export default function ProjectBar() {
   const selectMap = useStore((s) => s.selectMap);
   const openPictures = useStore((s) => s.setPicturesOpen);
   const solve = useStore((s) => s.solveActive);
+  const unlocked = useStore((s) => s.solverUnlocked);
   const solving = useStore((s) => s.solving);
   const setAnalyzeOpen = useStore((s) => s.setAnalyzeOpen);
   const setReviewOpen = useStore((s) => s.setReviewOpen);
@@ -80,7 +81,7 @@ export default function ProjectBar() {
               })()}
             </button>
           )}
-          {(current.goals?.length ?? 0) > 0 && (
+          {unlocked && (current.goals?.length ?? 0) > 0 && (
             <button
               type="button"
               className="chip"

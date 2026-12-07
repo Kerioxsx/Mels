@@ -48,6 +48,8 @@ print(json.dumps({"pdf": base64.b64encode(pdf).decode(), "jev": S.jev(rows)}))`;
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(URL);
   await page.waitForSelector(".cm-content");
+  // Auto-solve is hidden until unlocked (5 taps on Settings; see ui_autosolve).
+  await page.evaluate(() => window.__jeroo.getState().setSolverUnlocked(true));
   await page.setInputFiles('input[aria-label="Open files"]', files);
   await page.waitForSelector(".toast", { timeout: 60000 });
 

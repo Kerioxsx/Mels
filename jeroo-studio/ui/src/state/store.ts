@@ -80,6 +80,11 @@ type State = {
   replaceActive: (a: Assignment) => void;
   settingsOpen: boolean;
   setSettingsOpen: (v: boolean) => void;
+  /** Auto-solve is hidden until the Settings button is tapped 5 times. */
+  solverUnlocked: boolean;
+  setSolverUnlocked: (v: boolean) => void;
+  /** Count a tap on a Settings button; the 5th quick tap unlocks auto-solve. */
+  tapSettings: () => void;
   saveProject: () => Promise<void>;
   setExportOpen: (v: boolean) => void;
   setPicturesOpen: (v: boolean) => void;
@@ -150,6 +155,17 @@ const sortedMaps = (a: Assignment) => [...a.maps].sort((x, y) => (x.name < y.nam
 const rowsOf = (text: string) => text.replace(/\r\n/g, "\n").trim().split("\n");
 
 const names = (t: Timeline | null, pos: number) => (t ? t.worldAt(pos).jeroos.map((j) => j?.name) : []);
+
+const UNLOCK_KEY = "jeroo.autosolve";
+const TAP_WINDOW = 4000;
+let taps: number[] = [];
+function loadUnlocked(): boolean {
+  try {
+    return localStorage.getItem(UNLOCK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export const useStore = create<State>((set, get) => ({
   source: demoJsc,
@@ -287,6 +303,26 @@ export const useStore = create<State>((set, get) => ({
   },
   settingsOpen: false,
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  solverUnlocked: loadUnlocked(),
+  setSolverUnlocked: (v) => {
+    try {
+      if (v) localStorage.setItem(UNLOCK_KEY, "1");
+      else localStorage.removeItem(UNLOCK_KEY);
+    } catch {
+      /* storage blocked: stays unlocked for this session only */
+    }
+    taps = [];
+    set({ solverUnlocked: v, ...(v ? {} : { solved: null }) });
+  },
+  tapSettings: () => {
+    if (get().solverUnlocked) return;
+    const now = Date.now();
+    taps = [...taps.filter((t) => now - t < TAP_WINDOW), now];
+    if (taps.length >= 5) {
+      get().setSolverUnlocked(true);
+      get().toast("Auto-solve unlocked. It is in Settings.", "ok");
+    }
+  },
 
   verifyActive: async () => {
     const a = activeAssignment(get());
@@ -342,7 +378,7 @@ export const useStore = create<State>((set, get) => ({
 
   solveActive: async () => {
     const a = activeAssignment(get());
-    if (!a || get().solving) return;
+    if (!a || get().solving || !get().solverUnlocked) return;
     set({ solving: true, announce: `Planning code for ${a.name}…` });
     try {
       const result = await solveAssignment(a);
@@ -677,6 +713,7 @@ async function analyzeOne(name: string) {
   });
   await run("plan", async () => {
     const a = get()!;
+    if (!st().solverUnlocked) return ["skipped", "auto-solve is off"];
     if (!(a.goals ?? []).length) return ["skipped", "needs a goal"];
     const r = await solveAssignment(a);
     an = { ...an, solved: r };

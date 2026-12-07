@@ -42,6 +42,8 @@ print(json.dumps({"pdf": base64.b64encode(pdf).decode(), "jev": S.jev(rows)}))`;
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(URL);
   await page.waitForSelector(".cm-content");
+  // Auto-solve is hidden until unlocked (5 taps on Settings; see ui_autosolve).
+  await page.evaluate(() => window.__jeroo.getState().setSolverUnlocked(true));
   check((await page.getByRole("button", { name: /^Solve/ }).count()) === 0, "no Solve button in practice mode");
 
   await page.setInputFiles('input[aria-label="Open files"]', lab());

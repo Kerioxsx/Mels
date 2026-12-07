@@ -1515,3 +1515,15 @@ button:disabled {
   flex: 1;
   min-height: 0;
 }
+.settings-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.autosolve {
+  border-color: color-mix(in srgb, var(--accent-a) 45%, var(--panel-border));
+}
+.autosolve .chip {
+  align-self: flex-start;
+  white-space: nowrap;
+}

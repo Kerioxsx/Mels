@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
-import { KeyRound, Trash2, X } from "lucide-react";
-import { useStore } from "../state/store";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FilePlus2, KeyRound, Settings, Trash2, Wand2, X } from "lucide-react";
+import { sortedAssignments, useStore } from "../state/store";
+import { filesToInFiles } from "../lib/files";
 import { useAssist } from "../state/assist";
 import type { MotionLevel } from "../motion/tokens";
 import { useDialog } from "./useDialog";
@@ -15,6 +16,8 @@ export default function SettingsSheet() {
   const fromSystem = useStore((s) => s.motionFromSystem);
   const setMotion = useStore((s) => s.setMotion);
   const as = useAssist();
+  const tap = useStore((s) => s.tapSettings);
+  const unlocked = useStore((s) => s.solverUnlocked);
   const [key, setKey] = useState("");
   const [model, setModel] = useState("");
   const close = useCallback(() => setOpen(false), [setOpen]);
@@ -36,6 +39,10 @@ export default function SettingsSheet() {
     <div className="sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div ref={dialog} className="sheet glass settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <header className="flex items-center gap-3">
+          {/* Tapping the gear counts like tapping the Settings button. */}
+          <button type="button" className="icon-btn settings-gear" onClick={tap} aria-label="Settings">
+            <Settings size={18} aria-hidden />
+          </button>
           <h2 id="settings-title" className="text-lg font-semibold">
             Settings
           </h2>
@@ -117,7 +124,92 @@ export default function SettingsSheet() {
           </div>
           {st?.store_error && <p className="settings-error">{st.store_error}</p>}
         </section>
+
+        {unlocked && <AutoSolve />}
       </div>
     </div>
+  );
+}
+
+/** Hidden until the Settings button is tapped 5 times: plan code for any
+ * assignment, or for a new PDF and .jev map. */
+function AutoSolve() {
+  const project = useStore((s) => s.project);
+  const active = useStore((s) => s.active);
+  const select = useStore((s) => s.select);
+  const analyzeAll = useStore((s) => s.analyzeAll);
+  const importInFiles = useStore((s) => s.importInFiles);
+  const setOpen = useStore((s) => s.setSettingsOpen);
+  const lock = useStore((s) => s.setSolverUnlocked);
+  const toast = useStore((s) => s.toast);
+  const list = sortedAssignments(project);
+  const [pick, setPick] = useState<string>("");
+  const input = useRef<HTMLInputElement>(null);
+  const chosen = pick || active || list[0]?.name || "";
+
+  const solve = (names: string[]) => {
+    if (!names.length) return;
+    setOpen(false);
+    select(names[0]);
+    void analyzeAll(names);
+  };
+  const addAndSolve = async () => {
+    const files = Array.from(input.current?.files ?? []);
+    if (input.current) input.current.value = "";
+    if (!files.length) return;
+    if (!files.some((f) => /\.pdf$/i.test(f.name)) || !files.some((f) => /\.jev$/i.test(f.name))) {
+      toast("Pick the assignment's PDF and its .jev map together.", "bad");
+      return;
+    }
+    const before = new Set(useStore.getState().project?.assignments.map((a) => a.name) ?? []);
+    await importInFiles(await filesToInFiles(files));
+    const after = sortedAssignments(useStore.getState().project);
+    const added = after.filter((a) => !before.has(a.name)).map((a) => a.name);
+    solve(added.length ? added : [useStore.getState().active ?? ""].filter(Boolean));
+  };
+
+  return (
+    <section className="settings-group autosolve" aria-labelledby="set-autosolve">
+      <h3 id="set-autosolve" className="settings-h">
+        <Wand2 size={15} aria-hidden /> Auto-solve
+      </h3>
+      <p className="text-sm text-[var(--text-dim)]">
+        Plans code that meets an assignment&apos;s goal pictures and rules, then checks it with both simulators. You choose whether
+        to use it.
+      </p>
+      <div className="settings-row">
+        <select className="select" aria-label="Assignment to solve" value={chosen} onChange={(e) => setPick(e.target.value)} disabled={!list.length}>
+          {list.length ? (
+            list.map((a) => (
+              <option key={a.name} value={a.name}>
+                {a.name}
+              </option>
+            ))
+          ) : (
+            <option value="">No assignments open</option>
+          )}
+        </select>
+        <button type="button" className="chip solve-use" disabled={!chosen} onClick={() => solve([chosen])}>
+          <Wand2 size={15} aria-hidden /> Solve it
+        </button>
+      </div>
+      <div className="settings-row">
+        <button type="button" className="chip" onClick={() => input.current?.click()}>
+          <FilePlus2 size={15} aria-hidden /> Add a PDF and .jev map, then solve
+        </button>
+        <input
+          ref={input}
+          type="file"
+          multiple
+          hidden
+          accept=".pdf,.jev,.jsc"
+          aria-label="PDF and map to solve"
+          onChange={() => void addAndSolve()}
+        />
+      </div>
+      <button type="button" className="chip" onClick={() => lock(false)}>
+        Hide auto-solve again
+      </button>
+    </section>
   );
 }

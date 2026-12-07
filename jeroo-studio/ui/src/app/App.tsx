@@ -13,7 +13,7 @@ import SettingsSheet from "../components/SettingsSheet";
 import AssistSheet from "../components/AssistSheet";
 import { useAssist } from "../state/assist";
 import Toasts from "../components/Toasts";
-import JerooEditor from "../editor/JerooEditor";
+import CodePane from "../editor/CodePane";
 import { useStore } from "../state/store";
 
 export default function App() {
@@ -78,7 +78,7 @@ export default function App() {
       <ProjectBar />
       <main className="workspace">
         <section className="glass editor-pane" aria-label="Code">
-          <JerooEditor value={s.source} onChange={s.setSource} onRun={() => void s.run()} parse={s.parse} runError={s.runError} playLine={playLine} />
+          <CodePane playLine={playLine} />
         </section>
         <section className="stage" aria-label="Island" id="island" tabIndex={-1}>
           <div className="glass island-pane">

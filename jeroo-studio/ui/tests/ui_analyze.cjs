@@ -137,10 +137,8 @@ print(json.dumps({"pdf": base64.b64encode(pdf).decode(), "jev": S.jev(rows)}))`;
   const label = await page.locator(".island-canvas").getAttribute("aria-label");
   check(/Goal met\./.test(label), `island says the goal is met: ${label.slice(-120)}`);
   // Stop one step short: misses appear.
-  await page.evaluate(() => {
-    const cm = document.querySelector(".cm-content");
-    cm.focus();
-  });
+  await page.click("#code-tab-main");
+  await page.click("#code-panel-main .cm-content");
   await page.keyboard.press("Control+End");
   await page.keyboard.type("\njeroo.turn(LEFT)\n");
   await page.getByRole("button", { name: /^Run/ }).click();

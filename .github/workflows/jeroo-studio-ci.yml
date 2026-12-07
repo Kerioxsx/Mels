@@ -51,6 +51,7 @@ jobs:
           node tests/ui_pictures.cjs
           node tests/ui_solve.cjs
           node tests/ui_analyze.cjs
+          node tests/ui_tabs.cjs
           node tests/ui_assist.cjs
           node tests/ui_a11y.cjs
           node tests/ui_perf.cjs

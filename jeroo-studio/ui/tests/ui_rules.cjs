@@ -69,7 +69,7 @@ sys.stdout.buffer.write(doc.tobytes())`;
   check(/source|Maze|while/.test(await page.locator(".rule-source").first().textContent()), "each chip quotes its sentence");
 
   // Unconfirmed rules block export.
-  await page.waitForSelector('[role="tab"].tab-fail', { timeout: 20000 });
+  await page.waitForSelector('.tabs [role="tab"].tab-fail', { timeout: 20000 });
   check(true, "unconfirmed rules mark the assignment as needing work");
   await page.screenshot({ path: path.join(OUT, "m5-1-rules-to-confirm.png") });
 
@@ -81,7 +81,7 @@ sys.stdout.buffer.write(doc.tobytes())`;
   check((await page.locator('.rule-chip[data-state="confirmed"]').count()) === 1, "confirming by keyboard turns one chip green");
 
   await page.click('button:has-text("Confirm all")');
-  await page.waitForSelector('[role="tab"].tab-pass', { timeout: 20000 });
+  await page.waitForSelector('.tabs [role="tab"].tab-pass', { timeout: 20000 });
   check((await page.locator('.rule-chip[data-state="confirmed"]').count()) === 8, "Confirm all turns every chip green");
   check(true, "the course solution meets every confirmed rule (badge turns green)");
   const marks = await page.locator(".rule-mark").allTextContents();
@@ -95,12 +95,12 @@ sys.stdout.buffer.write(doc.tobytes())`;
   await page.keyboard.press("Enter");
   await page.waitForSelector(".rule-fail", { timeout: 20000 });
   check(/hop\(\) used 1x, at most 0 allowed/.test(await page.textContent(".rule-fail")), "edited rule fails with the count and line");
-  await page.waitForSelector('[role="tab"].tab-fail', { timeout: 20000 });
+  await page.waitForSelector('.tabs [role="tab"].tab-fail', { timeout: 20000 });
   check(true, "a failing rule blocks export");
 
   // Aim for 90%: the 100% rules no longer apply.
   await page.selectOption('select[aria-label="Credit tier to aim for"]', "90");
-  await page.waitForSelector('[role="tab"].tab-pass', { timeout: 20000 });
+  await page.waitForSelector('.tabs [role="tab"].tab-pass', { timeout: 20000 });
   check((await page.locator('.rule-chip[data-state="inactive"]').count()) === 4, "100% rules are dimmed when aiming for 90%");
 
   // Delete a rule.

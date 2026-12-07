@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import {
   importFiles, importPaths, parseJsc, readFigures, readRules, runSim, saveProjectFile, solveAssignment, verifyAssignment,
-  type Assignment, type Example, type Figure, type Imported, type InFile, type ParseReply, type MapGoal, type Project, type Rule, type Solved, type VerifyReport,
+  type Assignment, type Example, type Figure, type Imported, type InFile, type ParseReply, type MapGoal, type Project, type Rule, type Solved, type SwapHint, type VerifyReport,
 } from "../lib/api";
 import { b64ToText, saveBytes, textToB64 } from "../lib/files";
 import { Timeline, describe } from "../sim/model";
@@ -26,6 +26,10 @@ type State = {
   parse: ParseReply | null;
   timeline: Timeline | null;
   ranSource: string | null;
+  swapHint: SwapHint | null;
+  codeTab: "main" | "methods";
+  setCodeTab: (t: "main" | "methods") => void;
+  applySwap: () => void;
   runError: { line: number | null; message: string } | null;
   running: boolean;
   pos: number;
@@ -157,6 +161,9 @@ export const useStore = create<State>((set, get) => ({
   parse: null,
   timeline: null,
   ranSource: null,
+  swapHint: null,
+  codeTab: "main",
+  setCodeTab: (codeTab) => set({ codeTab }),
   runError: null,
   running: false,
   pos: 0,
@@ -466,7 +473,7 @@ export const useStore = create<State>((set, get) => ({
       const timeline = new Timeline(get().mapRows, reply);
       const o = reply.outcome;
       const runError = o.kind === "error" ? { line: o.line, message: o.message } : null;
-      set({ timeline, ranSource: source, runError, pos: 0, running: false, announce: "Run ready, playing." });
+      set({ timeline, ranSource: source, runError, swapHint: reply.swap_hint ?? null, pos: 0, running: false, announce: "Run ready, playing." });
       if (timeline.length) get().play();
     } catch (e) {
       const msg = String(e instanceof Error ? e.message : e);
@@ -474,10 +481,20 @@ export const useStore = create<State>((set, get) => ({
       set({
         running: false,
         timeline: null,
+        swapHint: null,
         runError: m ? { line: Number(m[1]), message: m[2] } : { line: null, message: msg },
         announce: `Cannot run: ${msg}`,
       });
     }
+  },
+
+  applySwap: () => {
+    const h = get().swapHint;
+    if (!h) return;
+    get().setSource(h.fixed);
+    set({ swapHint: null });
+    get().toast(`Swapped row and column in ${h.changes.length} Jeroo${h.changes.length === 1 ? "" : "s"}.`, "ok");
+    void get().run();
   },
 
   play: () => {
@@ -719,3 +736,6 @@ function applyImported(imp: Imported) {
   const n = imp.project.assignments.length;
   st.toast(`${n} assignment${n === 1 ? "" : "s"} open${added.length ? `, ${added.length} new` : ""}`, "ok", imp.notes);
 }
+
+// Lets the UI tests drive the store directly (set a whole program, read it back).
+(window as unknown as { __jeroo: typeof useStore }).__jeroo = useStore;

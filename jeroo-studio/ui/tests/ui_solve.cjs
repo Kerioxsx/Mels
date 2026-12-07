@@ -72,15 +72,15 @@ print(json.dumps({"pdf": base64.b64encode(pdf).decode(), "jev": S.jev(rows)}))`;
 
   // Use it: editor gets the code, the gate passes the goal.
   await panel.getByRole("button", { name: "Use this code" }).click();
-  await page.waitForFunction((c) => document.querySelector(".cm-content")?.innerText.trim() === c.trim(), code, { timeout: 10000 });
+  await page.waitForFunction((c) => window.__jeroo.getState().source.trim() === c.trim(), code, { timeout: 10000 });
   check(true, "planned code is in the editor");
-  await page.waitForFunction(() => document.querySelector('[role="tab"][aria-selected="true"]')?.className.includes("tab-pass"), null, { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector('.tabs [role="tab"][aria-selected="true"]')?.className.includes("tab-pass"), null, { timeout: 30000 });
   check(true, "assignment verifies with the planned code");
   check(await panel.getByRole("button", { name: "In the editor" }).isDisabled(), "button shows it is in the editor");
 
   // Undo.
   await panel.getByRole("button", { name: /Put my code back/ }).click();
-  await page.waitForFunction(() => /jeroo\.hop\(\)\s*$/.test(document.querySelector(".cm-content")?.innerText ?? ""), null, { timeout: 10000 });
+  await page.waitForFunction(() => /jeroo\.hop\(\)\s*$/.test(window.__jeroo.getState().source), null, { timeout: 10000 });
   check(true, "Put my code back restores the old text");
 
   await panel.getByRole("button", { name: "Close planned code" }).click();

@@ -61,7 +61,9 @@ five real solutions from `Jeroo_Assignments.zip` on their real maps:
   around the cross with no warnings (test
   `beautify_with_row_first_constructors_outlines_the_cross`). The file is a
   good style sample (small reusable methods, `def main():` wrapper); only its
-  numbers are swapped.
+  numbers are swapped. Since M12 the app spots this on a failed run and offers
+  to swap the four constructors (test `uploaded_beautify_gets_the_swap_hint`,
+  `ui/tests/ui_tabs.cjs`).
 
 - The course's `Harvester.jsc` uses `isFlower(HERE)` twice (the `while`
   condition and the `if`). Harvester 2's 100% tier allows one, so with every

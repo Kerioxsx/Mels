@@ -64,7 +64,10 @@ export type SimReply = {
   lines_executed: number;
   trace: TraceStep[];
   trace_note: string | null;
+  swap_hint?: SwapHint;
 };
+
+export type SwapHint = { message: string; fixed: string; changes: [number, string, string][] };
 
 async function call<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
   if (inDesktopShell()) return invoke<T>(cmd, args);

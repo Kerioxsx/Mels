@@ -46,15 +46,15 @@ const zipText = (file, entry) => execFileSync(PY, ["-c", "import sys,zipfile;sys
     fx("Beautify.jev"),
     fx("Beautify_def_main.jsc", "Beautify.jsc"),
   ]);
-  await page.waitForSelector('[role="tab"]');
-  const tabs = await page.locator('[role="tab"]').allTextContents();
+  await page.waitForSelector('.tabs [role="tab"]');
+  const tabs = await page.locator('.tabs [role="tab"]').allTextContents();
   check(JSON.stringify(tabs.map((t) => t.split(",")[0])) === JSON.stringify(["Beautify", "Harvester", "Maze_Four"]), `tabs: ${tabs.join(" | ")}`);
   const toast = await page.textContent(".toast");
   check(/3 assignments open/.test(toast), `import toast: "${toast.trim()}"`);
 
   // Harvester has two maps; its code verifies on both.
-  await page.click('[role="tab"]:has-text("Harvester")');
-  await page.waitForSelector('[role="tab"].tab-pass:has-text("Harvester")', { timeout: 20000 });
+  await page.click('.tabs [role="tab"]:has-text("Harvester")');
+  await page.waitForSelector('.tabs [role="tab"].tab-pass:has-text("Harvester")', { timeout: 20000 });
   check(true, "Harvester verifies (badge turns green)");
   const maps = await page.locator('select[aria-label="Map"] option').allTextContents();
   check(maps.join(",") === "Harvester2a.jev,Harvester2b.jev", `map picker: ${maps}`);
@@ -70,8 +70,8 @@ const zipText = (file, entry) => execFileSync(PY, ["-c", "import sys,zipfile;sys
   await page.screenshot({ path: path.join(OUT, "m4-1-harvester.png") });
 
   // Beautify (row/column swapped in the upload) crashes: export is refused.
-  await page.click('[role="tab"]:has-text("Beautify")');
-  await page.waitForSelector('[role="tab"].tab-fail:has-text("Beautify")', { timeout: 20000 });
+  await page.click('.tabs [role="tab"]:has-text("Beautify")');
+  await page.waitForSelector('.tabs [role="tab"].tab-fail:has-text("Beautify")', { timeout: 20000 });
   check(true, "Beautify is marked as needing work");
   const mini = await page.textContent(".checks");
   check(/off the island/.test(mini), "side panel says why Beautify fails");
@@ -109,7 +109,7 @@ const zipText = (file, entry) => execFileSync(PY, ["-c", "import sys,zipfile;sys
     fx("RealMaze2.jev"),
     fx("Real_Maze.jsc"),
   ]);
-  await page.waitForSelector('[role="tab"]:has-text("Real_Maze")');
+  await page.waitForSelector('.tabs [role="tab"]:has-text("Real_Maze")');
   await page.keyboard.press("Control+e");
   await page.waitForSelector('[role="dialog"] .banner-ok', { timeout: 30000 });
   check(true, "export sheet: everything passed");
@@ -139,13 +139,13 @@ const zipText = (file, entry) => execFileSync(PY, ["-c", "import sys,zipfile;sys
   await page.reload();
   await page.waitForSelector(".cm-content");
   await page.setInputFiles('input[aria-label="Open files"]', proj);
-  await page.waitForSelector('[role="tab"]:has-text("Real_Maze")');
-  const tabs2 = await page.locator('[role="tab"]').allTextContents();
+  await page.waitForSelector('.tabs [role="tab"]:has-text("Real_Maze")');
+  const tabs2 = await page.locator('.tabs [role="tab"]').allTextContents();
   check(tabs2.length === 2, `project reopens with its assignments: ${tabs2.join(" | ")}`);
   // Reopening the exported zip round-trips too.
   await page.setInputFiles('input[aria-label="Open files"]', okZip);
   await page.waitForTimeout(800);
-  check((await page.locator('[role="tab"]').count()) === 2, "importing the exported zip over the project keeps 2 assignments");
+  check((await page.locator('.tabs [role="tab"]').count()) === 2, "importing the exported zip over the project keeps 2 assignments");
 
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
   await browser.close();

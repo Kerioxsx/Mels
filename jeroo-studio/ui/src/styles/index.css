@@ -1430,3 +1430,165 @@ button:disabled {
 .review-facts .chip svg {
   flex: none;
 }
+
+.swap-card {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--warn);
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+}
+.swap-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.swap-list {
+  margin: 0;
+  padding-left: 1rem;
+  list-style: disc;
+}
+
+.code-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.code-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.4rem 0.5rem 0;
+  border-bottom: 1px solid var(--panel-border);
+}
+.code-tab {
+  position: relative;
+  padding: 0.45rem 0.85rem;
+  border-radius: 10px 10px 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: none;
+  cursor: pointer;
+}
+.code-tab:hover {
+  color: var(--text);
+}
+.code-tab-on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent-a) 12%, transparent);
+  border-color: var(--panel-border);
+}
+.code-tab:focus-visible {
+  outline: 2px solid var(--accent-a);
+  outline-offset: -2px;
+}
+.code-tab-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 0.4rem;
+  border-radius: 50%;
+  background: var(--bad);
+  vertical-align: middle;
+}
+.code-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.code-panel[hidden] {
+  display: none;
+}
+.code-hint {
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+.code-editor {
+  flex: 1;
+  min-height: 0;
+}
+.settings-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.autosolve {
+  border-color: color-mix(in srgb, var(--accent-a) 45%, var(--panel-border));
+}
+.autosolve .chip {
+  align-self: flex-start;
+  white-space: nowrap;
+}
+.mode-switch {
+  display: inline-flex;
+  margin-left: auto;
+  align-self: center;
+  margin-bottom: 4px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+}
+.mode-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.mode-switch button.mode-on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent-a) 18%, transparent);
+}
+.mode-switch button:focus-visible {
+  outline: 2px solid var(--accent-a);
+  outline-offset: 1px;
+}
+.block-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.block-host {
+  flex: 1;
+  min-height: 320px;
+  position: relative;
+}
+.block-note {
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+.block-note-bad {
+  color: var(--bad);
+}
+/* Blocks need more room than typed code. */
+@media (min-width: 1181px) {
+  .app[data-editor="blocks"] .workspace {
+    grid-template-columns: minmax(420px, 1.35fr) minmax(360px, 1.1fr) 240px;
+  }
+}
+/* The base styles make every <svg> display:block, which would show the
+   scrollbars and flyout Blockly hides with display="none". */
+.block-host svg[display="none"],
+.blocklyWidgetDiv svg[display="none"],
+.blocklyDropDownDiv svg[display="none"] {
+  display: none;
+}
+.code-tablist {
+  display: flex;
+  gap: 0.25rem;
+}

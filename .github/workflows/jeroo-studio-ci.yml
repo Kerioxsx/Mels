@@ -51,6 +51,10 @@ jobs:
           node tests/ui_pictures.cjs
           node tests/ui_solve.cjs
           node tests/ui_analyze.cjs
+          node tests/ui_tabs.cjs
+          node tests/ui_autosolve.cjs
+          node tests/ui_blocks.cjs
+          node --experimental-strip-types tests/blocks_roundtrip.ts --random 400 ../crates/jeroo-core/tests/fixtures/*.jsc
           node tests/ui_assist.cjs
           node tests/ui_a11y.cjs
           node tests/ui_perf.cjs

@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import {
   importFiles, importPaths, parseJsc, readFigures, readRules, runSim, saveProjectFile, solveAssignment, verifyAssignment,
-  type Assignment, type Example, type Figure, type Imported, type InFile, type ParseReply, type MapGoal, type Project, type Rule, type Solved, type VerifyReport,
+  type Assignment, type Example, type Figure, type Imported, type InFile, type ParseReply, type MapGoal, type Project, type Rule, type Solved, type SwapHint, type VerifyReport,
 } from "../lib/api";
 import { b64ToText, saveBytes, textToB64 } from "../lib/files";
 import { Timeline, describe } from "../sim/model";
@@ -26,6 +26,13 @@ type State = {
   parse: ParseReply | null;
   timeline: Timeline | null;
   ranSource: string | null;
+  swapHint: SwapHint | null;
+  codeTab: "main" | "methods";
+  setCodeTab: (t: "main" | "methods") => void;
+  /** Typed code or drag-and-drop blocks (remembered on this computer). */
+  editorMode: "code" | "blocks";
+  setEditorMode: (m: "code" | "blocks") => void;
+  applySwap: () => void;
   runError: { line: number | null; message: string } | null;
   running: boolean;
   pos: number;
@@ -76,6 +83,11 @@ type State = {
   replaceActive: (a: Assignment) => void;
   settingsOpen: boolean;
   setSettingsOpen: (v: boolean) => void;
+  /** Auto-solve is hidden until the Settings button is tapped 5 times. */
+  solverUnlocked: boolean;
+  setSolverUnlocked: (v: boolean) => void;
+  /** Count a tap on a Settings button; the 5th quick tap unlocks auto-solve. */
+  tapSettings: () => void;
   saveProject: () => Promise<void>;
   setExportOpen: (v: boolean) => void;
   setPicturesOpen: (v: boolean) => void;
@@ -147,6 +159,25 @@ const rowsOf = (text: string) => text.replace(/\r\n/g, "\n").trim().split("\n");
 
 const names = (t: Timeline | null, pos: number) => (t ? t.worldAt(pos).jeroos.map((j) => j?.name) : []);
 
+const MODE_KEY = "jeroo.editor";
+function loadMode(): "code" | "blocks" {
+  try {
+    return localStorage.getItem(MODE_KEY) === "blocks" ? "blocks" : "code";
+  } catch {
+    return "code";
+  }
+}
+const UNLOCK_KEY = "jeroo.autosolve";
+const TAP_WINDOW = 4000;
+let taps: number[] = [];
+function loadUnlocked(): boolean {
+  try {
+    return localStorage.getItem(UNLOCK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export const useStore = create<State>((set, get) => ({
   source: demoJsc,
   sourceName: "demo.jsc",
@@ -157,6 +188,18 @@ export const useStore = create<State>((set, get) => ({
   parse: null,
   timeline: null,
   ranSource: null,
+  swapHint: null,
+  codeTab: "main",
+  setCodeTab: (codeTab) => set({ codeTab }),
+  editorMode: loadMode(),
+  setEditorMode: (editorMode) => {
+    try {
+      localStorage.setItem(MODE_KEY, editorMode);
+    } catch {
+      /* storage blocked: the choice lasts for this session */
+    }
+    set({ editorMode });
+  },
   runError: null,
   running: false,
   pos: 0,
@@ -280,6 +323,26 @@ export const useStore = create<State>((set, get) => ({
   },
   settingsOpen: false,
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  solverUnlocked: loadUnlocked(),
+  setSolverUnlocked: (v) => {
+    try {
+      if (v) localStorage.setItem(UNLOCK_KEY, "1");
+      else localStorage.removeItem(UNLOCK_KEY);
+    } catch {
+      /* storage blocked: stays unlocked for this session only */
+    }
+    taps = [];
+    set({ solverUnlocked: v, ...(v ? {} : { solved: null }) });
+  },
+  tapSettings: () => {
+    if (get().solverUnlocked) return;
+    const now = Date.now();
+    taps = [...taps.filter((t) => now - t < TAP_WINDOW), now];
+    if (taps.length >= 5) {
+      get().setSolverUnlocked(true);
+      get().toast("Auto-solve unlocked. It is in Settings.", "ok");
+    }
+  },
 
   verifyActive: async () => {
     const a = activeAssignment(get());
@@ -335,7 +398,7 @@ export const useStore = create<State>((set, get) => ({
 
   solveActive: async () => {
     const a = activeAssignment(get());
-    if (!a || get().solving) return;
+    if (!a || get().solving || !get().solverUnlocked) return;
     set({ solving: true, announce: `Planning code for ${a.name}…` });
     try {
       const result = await solveAssignment(a);
@@ -466,7 +529,7 @@ export const useStore = create<State>((set, get) => ({
       const timeline = new Timeline(get().mapRows, reply);
       const o = reply.outcome;
       const runError = o.kind === "error" ? { line: o.line, message: o.message } : null;
-      set({ timeline, ranSource: source, runError, pos: 0, running: false, announce: "Run ready, playing." });
+      set({ timeline, ranSource: source, runError, swapHint: reply.swap_hint ?? null, pos: 0, running: false, announce: "Run ready, playing." });
       if (timeline.length) get().play();
     } catch (e) {
       const msg = String(e instanceof Error ? e.message : e);
@@ -474,10 +537,20 @@ export const useStore = create<State>((set, get) => ({
       set({
         running: false,
         timeline: null,
+        swapHint: null,
         runError: m ? { line: Number(m[1]), message: m[2] } : { line: null, message: msg },
         announce: `Cannot run: ${msg}`,
       });
     }
+  },
+
+  applySwap: () => {
+    const h = get().swapHint;
+    if (!h) return;
+    get().setSource(h.fixed);
+    set({ swapHint: null });
+    get().toast(`Swapped row and column in ${h.changes.length} Jeroo${h.changes.length === 1 ? "" : "s"}.`, "ok");
+    void get().run();
   },
 
   play: () => {
@@ -660,6 +733,7 @@ async function analyzeOne(name: string) {
   });
   await run("plan", async () => {
     const a = get()!;
+    if (!st().solverUnlocked) return ["skipped", "auto-solve is off"];
     if (!(a.goals ?? []).length) return ["skipped", "needs a goal"];
     const r = await solveAssignment(a);
     an = { ...an, solved: r };
@@ -719,3 +793,6 @@ function applyImported(imp: Imported) {
   const n = imp.project.assignments.length;
   st.toast(`${n} assignment${n === 1 ? "" : "s"} open${added.length ? `, ${added.length} new` : ""}`, "ok", imp.notes);
 }
+
+// Lets the UI tests drive the store directly (set a whole program, read it back).
+(window as unknown as { __jeroo: typeof useStore }).__jeroo = useStore;

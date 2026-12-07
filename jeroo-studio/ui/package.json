@@ -21,6 +21,7 @@
     "@lezer/highlight": "^1.2.5",
     "@tauri-apps/api": "^2.9.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
+    "blockly": "^13.4.0",
     "lucide-react": "^1.86.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

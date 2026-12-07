@@ -48,6 +48,8 @@ print(json.dumps({"pdf": base64.b64encode(pdf).decode(), "jev": S.jev(rows)}))`;
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(URL);
   await page.waitForSelector(".cm-content");
+  // Auto-solve is hidden until unlocked (5 taps on Settings; see ui_autosolve).
+  await page.evaluate(() => window.__jeroo.getState().setSolverUnlocked(true));
   await page.setInputFiles('input[aria-label="Open files"]', files);
   await page.waitForSelector(".toast", { timeout: 60000 });
 
@@ -137,10 +139,8 @@ print(json.dumps({"pdf": base64.b64encode(pdf).decode(), "jev": S.jev(rows)}))`;
   const label = await page.locator(".island-canvas").getAttribute("aria-label");
   check(/Goal met\./.test(label), `island says the goal is met: ${label.slice(-120)}`);
   // Stop one step short: misses appear.
-  await page.evaluate(() => {
-    const cm = document.querySelector(".cm-content");
-    cm.focus();
-  });
+  await page.click("#code-tab-main");
+  await page.click("#code-panel-main .cm-content");
   await page.keyboard.press("Control+End");
   await page.keyboard.type("\njeroo.turn(LEFT)\n");
   await page.getByRole("button", { name: /^Run/ }).click();

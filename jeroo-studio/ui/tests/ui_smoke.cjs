@@ -16,11 +16,9 @@ const check = (ok, msg) => {
 };
 
 async function setSource(page, text) {
-  await page.click(".cm-content");
-  await page.keyboard.press("Control+a");
-  await page.keyboard.press("Delete");
-  // insertText avoids auto-indent changing what we type.
-  await page.keyboard.insertText(text);
+  // The whole program goes in through the store; the tabs show its parts.
+  await page.evaluate((t) => window.__jeroo.getState().setSource(t), text);
+  await page.waitForTimeout(50);
 }
 
 async function fps(page, ms) {
@@ -99,19 +97,23 @@ async function fps(page, ms) {
   await page.keyboard.press("Space");
 
   // Typing a space in the editor must not toggle playback.
-  await page.click(".cm-content");
+  await page.click("#code-tab-main");
+  await page.click(".code-panel:not([hidden]) .cm-content");
   await page.keyboard.press("End");
   await page.keyboard.type(" ");
   check((await page.getAttribute(".play-btn", "aria-label")).startsWith("Play"), "Space in the editor types instead of playing");
 
   // Compile error shows as a lint diagnostic.
   await setSource(page, "@PYTHON\ndef a(self):\n    while self.isClear(AHEAD)\n        self.hop()\n@@\nj = Jeroo()\nj.a()\n");
-  await page.waitForSelector(".cm-lintRange-error", { timeout: 3000 });
+  await page.waitForSelector("#code-tab-methods .code-tab-dot", { timeout: 3000 });
+  check(true, "the Jeroo methods tab shows it has a problem");
+  await page.click("#code-tab-methods");
+  await page.waitForSelector(".code-panel:not([hidden]) .cm-lintRange-error", { timeout: 3000 });
   check(true, "missing colon is underlined as an error");
   await page.keyboard.press("Control+Enter");
   await page.waitForSelector(".banner-bad");
   const ban = await page.textContent(".banner-bad");
-  check(ban.includes("Line 3: missing colon"), `run reports the compile error: "${ban.trim()}"`);
+  check(ban.includes("Jeroo methods, line 2: missing colon"), `run reports the compile error: "${ban.trim()}"`);
   await page.screenshot({ path: path.join(OUT, "4-compile-error.png") });
 
   // A crash: the banner names the line, and jump-to-crash works.
@@ -120,7 +122,7 @@ async function fps(page, ms) {
   await page.waitForSelector('button[aria-label="Jump to crash"]');
   await page.click('button[aria-label="Jump to crash"]');
   const crash = await page.textContent(".banner-bad");
-  check(/Line 7: j hopped off the island into the sea at row -1, column 3/.test(crash), `crash banner: "${crash.trim()}"`);
+  check(/Main method, line 5: j hopped off the island into the sea at row -1, column 3/.test(crash), `crash banner: "${crash.trim()}"`);
   await page.screenshot({ path: path.join(OUT, "5-crash.png") });
 
   // Reduced motion follows the OS setting.

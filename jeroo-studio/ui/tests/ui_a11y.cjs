@@ -72,6 +72,20 @@ async function audit(page, label) {
       await page.keyboard.press("Escape");
       await d.waitFor({ state: "detached" }).catch(() => {});
     }
+    // The block editor.
+    await page.getByRole("button", { name: "Blocks" }).click();
+    await page.waitForSelector(".blocklySvg", { timeout: 20000 });
+    await page.waitForTimeout(800);
+    await audit(page, `${scheme}: block editor`);
+    await page.getByRole("button", { name: "Code" }).click();
+
+    // Settings with the Auto-solve section unlocked.
+    await page.evaluate(() => window.__jeroo.getState().setSolverUnlocked(true));
+    await page.getByRole("button", { name: /^Settings$/ }).first().click();
+    await page.locator("#set-autosolve").waitFor({ timeout: 5000 });
+    await audit(page, `${scheme}: Settings with Auto-solve`);
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").first().waitFor({ state: "detached" }).catch(() => {});
     // Analyze after a full run: done, warn and fail states in the stepper.
     await page.getByRole("button", { name: /^Analyze$/ }).click();
     const an = page.getByRole("dialog", { name: "Analyze assignments" });

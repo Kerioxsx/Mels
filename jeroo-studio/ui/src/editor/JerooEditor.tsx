@@ -28,26 +28,37 @@ const playLine = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 });
 
-export function diagnosticsFor(state: EditorState, parse: ParseReply | null, runError: { line: number | null; message: string } | null): Diagnostic[] {
+/** Maps a line of the whole program to a line of this editor, or null. */
+export type LineMap = (n: number) => number | null;
+const identity: LineMap = (n) => n;
+
+export function diagnosticsFor(
+  state: EditorState,
+  parse: ParseReply | null,
+  runError: { line: number | null; message: string } | null,
+  map: LineMap = identity,
+): Diagnostic[] {
   const out: Diagnostic[] = [];
   const doc = state.doc;
   const lineRange = (n: number) => {
     const l = doc.line(Math.max(1, Math.min(doc.lines, n)));
     return { from: l.from, to: Math.max(l.from, l.to) };
   };
-  if (parse?.error) {
-    const { line, col } = parse.error.span;
-    const l = doc.line(Math.max(1, Math.min(doc.lines, line)));
+  const err = parse?.error ? map(parse.error.span.line) : null;
+  if (parse?.error && err != null) {
+    const { col } = parse.error.span;
+    const l = doc.line(Math.max(1, Math.min(doc.lines, err)));
     // Errors at the end of a line (a missing colon) mark the whole line.
     let from = Math.min(l.to, l.from + Math.max(0, col - 1));
     if (from >= l.to) from = l.from;
     out.push({ from, to: l.to, severity: "error", message: parse.error.message, source: "Jeroo" });
-  } else if (runError?.line) {
-    out.push({ ...lineRange(runError.line), severity: "error", message: runError.message, source: "Run" });
+  } else if (!parse?.error && runError?.line && map(runError.line) != null) {
+    out.push({ ...lineRange(map(runError.line)!), severity: "error", message: runError.message, source: "Run" });
   }
-  for (const n of parse?.comment_lines ?? [])
+  const mapped = (ns: number[] | undefined) => (ns ?? []).map(map).filter((n): n is number => n != null);
+  for (const n of mapped(parse?.comment_lines))
     out.push({ ...lineRange(n), severity: "info", message: "Comments are removed when the program is saved as .jsc.", source: "Format" });
-  for (const n of parse?.odd_indent_lines ?? [])
+  for (const n of mapped(parse?.odd_indent_lines))
     out.push({ ...lineRange(n), severity: "warning", message: "Indent with 4 spaces per level.", source: "Format" });
   return out;
 }
@@ -59,9 +70,11 @@ type Props = {
   parse: ParseReply | null;
   runError: { line: number | null; message: string } | null;
   playLine: number | null;
+  lineMap?: LineMap;
+  label?: string;
 };
 
-export default function JerooEditor({ value, onChange, onRun, parse, runError, playLine: line }: Props) {
+export default function JerooEditor({ value, onChange, onRun, parse, runError, playLine: playAt, lineMap = identity, label = "Jeroo program" }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const cb = useRef({ onChange, onRun });
@@ -90,7 +103,7 @@ export default function JerooEditor({ value, onChange, onRun, parse, runError, p
       ]),
       EditorView.updateListener.of((u) => u.docChanged && cb.current.onChange(u.state.doc.toString())),
       // tabindex makes the editable area count as the scroller's focusable content.
-      EditorView.contentAttributes.of({ tabindex: "0", "aria-label": "Jeroo program", spellcheck: "false", autocorrect: "off", autocapitalize: "off" }),
+      EditorView.contentAttributes.of({ tabindex: "0", "aria-label": label, spellcheck: "false", autocorrect: "off", autocapitalize: "off" }),
     ];
     const v = new EditorView({ parent: host.current!, state: EditorState.create({ doc: value, extensions: exts }) });
     view.current = v;
@@ -106,16 +119,17 @@ export default function JerooEditor({ value, onChange, onRun, parse, runError, p
 
   useEffect(() => {
     const v = view.current;
-    if (v) v.dispatch(setDiagnostics(v.state, diagnosticsFor(v.state, parse, runError)));
-  }, [parse, runError]);
+    if (v) v.dispatch(setDiagnostics(v.state, diagnosticsFor(v.state, parse, runError, lineMap)));
+  }, [parse, runError, lineMap]);
 
   useEffect(() => {
     const v = view.current;
     if (!v) return;
+    const line = playAt == null ? null : lineMap(playAt);
     const effects: StateEffect<unknown>[] = [setPlayLine.of(line)];
     if (line && line <= v.state.doc.lines) effects.push(EditorView.scrollIntoView(v.state.doc.line(line).from, { y: "nearest" }));
     v.dispatch({ effects });
-  }, [line]);
+  }, [playAt, lineMap]);
 
   return <div ref={host} className="jeroo-editor h-full" />;
 }

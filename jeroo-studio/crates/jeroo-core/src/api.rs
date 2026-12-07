@@ -30,6 +30,9 @@ pub struct ParseReply {
     pub odd_indent_lines: Vec<u32>,
     pub uses_while: bool,
     pub uses_if: bool,
+    /// The syntax tree, for the block editor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ast: Option<Program>,
 }
 
 /// Count statement lines the way a student counts them: every statement,
@@ -97,6 +100,7 @@ pub fn parse_jsc(source: &str) -> ParseReply {
             odd_indent_lines: p.odd_indent_lines.clone(),
             uses_while: all_bodies(&p).any(|b| uses(b, true)),
             uses_if: all_bodies(&p).any(|b| uses(b, false)),
+            ast: Some(p.clone()),
         },
         Err(e) => ParseReply {
             ok: false,
@@ -108,6 +112,7 @@ pub fn parse_jsc(source: &str) -> ParseReply {
             odd_indent_lines: vec![],
             uses_while: false,
             uses_if: false,
+            ast: None,
         },
     }
 }
@@ -144,6 +149,107 @@ pub struct SimReply {
     #[serde(flatten)]
     pub result: RunResult,
     pub trace_note: Option<String>,
+    /// Set when the run failed and the same code with every Jeroo's row and
+    /// column swapped finishes: the usual column-first mistake.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swap_hint: Option<SwapHint>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SwapHint {
+    pub message: String,
+    /// The source with the swapped constructors, everything else untouched.
+    pub fixed: String,
+    /// `(line, old, new)` for each constructor changed.
+    pub changes: Vec<(u32, String, String)>,
+}
+
+fn ctor_lines(body: &[Stmt], out: &mut Vec<(u32, i64, i64)>) {
+    for s in body {
+        match s {
+            Stmt::Create { ctor, line, .. } => {
+                use crate::ast::CtorForm::*;
+                if matches!(
+                    ctor.form,
+                    RowCol | RowColDir | RowColFlowers | RowColDirFlowers
+                ) && ctor.row != ctor.col
+                {
+                    out.push((*line, ctor.row, ctor.col));
+                }
+            }
+            Stmt::If {
+                branches,
+                else_body,
+                ..
+            } => {
+                for b in branches {
+                    ctor_lines(&b.body, out);
+                }
+                if let Some(e) = else_body {
+                    ctor_lines(e, out);
+                }
+            }
+            Stmt::While { body, .. } => ctor_lines(body, out),
+            _ => {}
+        }
+    }
+}
+
+/// Line, text before, text after.
+type Change = (u32, String, String);
+
+/// Swap the first two arguments of each `Jeroo(r, c` on the given lines.
+fn swap_text(source: &str, ctors: &[(u32, i64, i64)]) -> Option<(String, Vec<Change>)> {
+    let mut lines: Vec<String> = source.split('\n').map(String::from).collect();
+    let mut changes = Vec::new();
+    for &(line, r, c) in ctors {
+        let l = lines.get_mut(line.checked_sub(1)? as usize)?;
+        let at = l.find("Jeroo(")? + "Jeroo(".len();
+        let rest = &l[at..];
+        let comma = rest.find(',')?;
+        let (a, tail) = rest.split_at(comma);
+        let tail = &tail[1..];
+        let end = tail.find([',', ')'])?;
+        let (b, after) = tail.split_at(end);
+        if a.trim().parse::<i64>().ok()? != r || b.trim().parse::<i64>().ok()? != c {
+            return None;
+        }
+        let new = format!("{}{}, {}{}", &l[..at], c, r, after);
+        let close = |s: &str| s.find(')').map(|i| s[..=i].to_string()).unwrap_or_default();
+        let old_c = format!("Jeroo({}", close(rest));
+        let new_c = format!("Jeroo({}", close(&new[at..]));
+        changes.push((line, old_c.trim().to_string(), new_c.trim().to_string()));
+        *l = new;
+    }
+    Some((lines.join("\n"), changes))
+}
+
+/// The swapped-coordinates hint for a failed run, if swapping fixes it.
+pub fn swap_hint(
+    source: &str,
+    prog: &Program,
+    island: &crate::island::Island,
+    result: &RunResult,
+) -> Option<SwapHint> {
+    if result.ok() {
+        return None;
+    }
+    let mut ctors = Vec::new();
+    ctor_lines(&prog.main, &mut ctors);
+    if ctors.is_empty() {
+        return None;
+    }
+    let (fixed, changes) = swap_text(source, &ctors)?;
+    let p2 = jsc::read(&fixed).ok()?;
+    let r2 = run(&p2, island, RunOptions::default());
+    if !r2.ok() {
+        return None;
+    }
+    Some(SwapHint {
+        message: "Jeroo(...) takes the row first, then the column. With the two numbers swapped this program runs without a problem.".into(),
+        fixed,
+        changes,
+    })
 }
 
 pub fn run_sim(source: &str, map: &str) -> Result<SimReply, String> {
@@ -163,7 +269,12 @@ pub fn run_sim(source: &str, map: &str) -> Result<SimReply, String> {
             ));
         }
     }
-    Ok(SimReply { result, trace_note })
+    let swap_hint = swap_hint(source, &prog, &island, &result);
+    Ok(SimReply {
+        result,
+        trace_note,
+        swap_hint,
+    })
 }
 
 /// One simulation as `{"compile_error": …}`, `{"map_error": …}` or
@@ -232,5 +343,47 @@ mod tests {
         let v = call("run_sim", &serde_json::json!({"source": src, "map": map})).unwrap();
         assert_eq!(v["outcome"]["kind"], "step_limit");
         assert!(call("nope", &serde_json::json!({})).is_err());
+    }
+
+    #[test]
+    fn swapped_constructor_gets_a_hint() {
+        // Water everywhere except row 10; a Jeroo written column-first,
+        // Jeroo(0, 10), starts in water.
+        let mut map = String::new();
+        for r in 0..24 {
+            map += &(if r == 10 {
+                ".".repeat(24)
+            } else {
+                "W".repeat(24)
+            });
+            map += "\n";
+        }
+        let src = "@@\nleft = Jeroo(0, 10, EAST, 13)  \nleft.hop(3)\n";
+        let r = run_sim(src, &map).unwrap();
+        assert!(!r.result.ok());
+        let h = r.swap_hint.expect("hint");
+        assert!(h.fixed.contains("left = Jeroo(10, 0, EAST, 13)  "));
+        assert_eq!(
+            h.changes,
+            vec![(
+                2,
+                "Jeroo(0, 10, EAST, 13)".into(),
+                "Jeroo(10, 0, EAST, 13)".into()
+            )]
+        );
+        // A correct program gets no hint.
+        let ok = "@@\nleft = Jeroo(10, 0, EAST, 13)\nleft.hop(3)\n";
+        assert!(run_sim(ok, &map).unwrap().swap_hint.is_none());
+    }
+
+    #[test]
+    fn uploaded_beautify_gets_the_swap_hint() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/");
+        let src = std::fs::read_to_string(format!("{dir}Beautify_def_main.jsc")).unwrap();
+        let map = std::fs::read_to_string(format!("{dir}Beautify.jev")).unwrap();
+        let h = run_sim(&src, &map).unwrap().swap_hint.expect("hint");
+        assert_eq!(h.changes.len(), 4);
+        assert!(h.fixed.contains("left = Jeroo(10, 0, EAST, 13)"));
+        assert!(h.fixed.contains("# 6 flowers"), "comments kept");
     }
 }

@@ -49,6 +49,7 @@ five real solutions from `Jeroo_Assignments.zip` on their real maps:
 | U24 | Planned loop programs on other maps | A program must meet the goal on every map the lab provides. When the goal picks flowers, it is also run on 8 changed copies of each map (a random half of those flowers kept, same start and end) and programs that work on all of them rank first. Maze-type goals get no changed maps (a changed maze has no known goal), so a loop learned from one maze can rely on its layout | A lab graded on hidden maps; what "works on any map" means for a maze lab |
 | U25 | Methods a planned program is split into | Long methods are cut into parts in order (`solvePart1`, ...) to fit "at most N lines"; a `while` the planner adds tests sensors learned from the route (for example `while self.isClear(RIGHT): self.hop()`), checked on the lab's maps; an `if` it adds for "use an if" tests something that is always true there | Whether graders accept a mechanical split, or an `if` whose test never fails |
 | U26 | The model assist against the real API | Built and tested with a mock provider and a fake SDK client (request shape: strict JSON schema, refusal fallbacks, error mapping); no real API call was made because the build has no key. How well Claude reads these handouts and pictures is not measured. On Linux the key goes to the kernel keyring, which needs a session keyring (not present in containers); the Windows Credential Manager path is tested by the Windows CI job, macOS Keychain is untested | A run with a real key over the corpus labs |
+| U27 | Block editor and keyboards | Blocks use Blockly's own keyboard navigation; the Code view stays the fully keyboard-tested way to edit (axe finds no violations in either view) | A screen-reader session in the block editor |
 | U13 | What "executed line" means for the 3,000,000 limit | Each statement, and each `if`/`elif`/`while` test, counts 1 | Jeroo's own counter |
 
 ## Notes about the uploaded files
@@ -61,7 +62,9 @@ five real solutions from `Jeroo_Assignments.zip` on their real maps:
   around the cross with no warnings (test
   `beautify_with_row_first_constructors_outlines_the_cross`). The file is a
   good style sample (small reusable methods, `def main():` wrapper); only its
-  numbers are swapped.
+  numbers are swapped. Since M12 the app spots this on a failed run and offers
+  to swap the four constructors (test `uploaded_beautify_gets_the_swap_hint`,
+  `ui/tests/ui_tabs.cjs`).
 
 - The course's `Harvester.jsc` uses `isFlower(HERE)` twice (the `while`
   condition and the `if`). Harvester 2's 100% tier allows one, so with every

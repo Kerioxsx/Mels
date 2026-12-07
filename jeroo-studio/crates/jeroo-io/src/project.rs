@@ -87,6 +87,9 @@ pub struct Assignment {
     /// or set by the user (`source: "user"`, kept when pictures change).
     #[serde(default)]
     pub goals: Vec<jeroo_core::goal::MapGoal>,
+    /// Set when the assignment came from a teacher's assignment file (M15).
+    #[serde(default)]
+    pub classroom: Option<crate::classroom::ClassInfo>,
 }
 
 impl Assignment {
@@ -105,6 +108,7 @@ impl Assignment {
             figures_from: None,
             figures_note: None,
             goals: vec![],
+            classroom: None,
         }
     }
 
@@ -272,6 +276,14 @@ pub fn import(mut project: Project, files: Vec<InFile>) -> Imported {
                 }
                 Err(e) => notes.push(format!("{}: not a readable zip ({e})", base_name(&f.name))),
             },
+            crate::classroom::PACK_EXT => match crate::classroom::open_pack(&f.data) {
+                Ok(a) => crate::classroom::add_pack(&mut project, a, &mut notes),
+                Err(e) => notes.push(format!("{}: {e}", base_name(&f.name))),
+            },
+            crate::classroom::SUBMISSION_EXT => notes.push(format!(
+                "{}: a student's submission; open it in Classroom, Grade",
+                base_name(&f.name)
+            )),
             _ => loose.push((f.name, f.data, None)),
         }
     }
@@ -348,7 +360,7 @@ pub(crate) fn add_loose(
                 a.code = Some(entry);
             }
             _ => notes.push(format!(
-                "{file}: skipped (not a PDF, .jev, .jsc, zip or project)"
+                "{file}: skipped (not a PDF, .jev, .jsc, zip, project or assignment file)"
             )),
         }
     }
@@ -356,7 +368,7 @@ pub(crate) fn add_loose(
 
 // ---------------------------------------------------------------------------
 
-mod b64 {
+pub(crate) mod b64 {
     use super::*;
     use serde::{Deserializer, Serializer};
 

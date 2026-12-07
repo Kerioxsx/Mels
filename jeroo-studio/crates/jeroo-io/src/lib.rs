@@ -1,5 +1,6 @@
 pub mod api;
 pub mod assist;
+pub mod classroom;
 pub mod engine;
 pub mod figures;
 pub mod goals;

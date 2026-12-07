@@ -70,7 +70,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="app" data-motion={s.motion}>
+    <div className="app" data-motion={s.motion} data-editor={s.editorMode}>
       <a href="#island" className="skip-link">
         Skip to island
       </a>

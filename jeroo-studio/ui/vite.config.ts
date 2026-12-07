@@ -50,12 +50,17 @@ export default defineConfig({
   build: {
     target: "es2022",
     outDir: "dist",
+    // Blockly (about 720 kB) is one lazily loaded chunk, fetched only when
+    // the block editor opens; everything loaded at start stays far smaller.
+    chunkSizeWarningLimit: 800,
     rollupOptions: {
       output: {
         // Vendor code in its own chunks: cached across app updates, and no
         // single chunk over the 500 kB warning.
         manualChunks: (id) =>
-          id.includes("node_modules/@codemirror") || id.includes("node_modules/@lezer")
+          id.includes("node_modules/blockly")
+            ? "blockly" // loaded only when the block editor opens
+            : id.includes("node_modules/@codemirror") || id.includes("node_modules/@lezer")
             ? "editor"
             : /node_modules\/(react|react-dom|scheduler)\//.test(id)
               ? "react"

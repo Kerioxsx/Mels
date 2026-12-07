@@ -29,6 +29,9 @@ type State = {
   swapHint: SwapHint | null;
   codeTab: "main" | "methods";
   setCodeTab: (t: "main" | "methods") => void;
+  /** Typed code or drag-and-drop blocks (remembered on this computer). */
+  editorMode: "code" | "blocks";
+  setEditorMode: (m: "code" | "blocks") => void;
   applySwap: () => void;
   runError: { line: number | null; message: string } | null;
   running: boolean;
@@ -156,6 +159,14 @@ const rowsOf = (text: string) => text.replace(/\r\n/g, "\n").trim().split("\n");
 
 const names = (t: Timeline | null, pos: number) => (t ? t.worldAt(pos).jeroos.map((j) => j?.name) : []);
 
+const MODE_KEY = "jeroo.editor";
+function loadMode(): "code" | "blocks" {
+  try {
+    return localStorage.getItem(MODE_KEY) === "blocks" ? "blocks" : "code";
+  } catch {
+    return "code";
+  }
+}
 const UNLOCK_KEY = "jeroo.autosolve";
 const TAP_WINDOW = 4000;
 let taps: number[] = [];
@@ -180,6 +191,15 @@ export const useStore = create<State>((set, get) => ({
   swapHint: null,
   codeTab: "main",
   setCodeTab: (codeTab) => set({ codeTab }),
+  editorMode: loadMode(),
+  setEditorMode: (editorMode) => {
+    try {
+      localStorage.setItem(MODE_KEY, editorMode);
+    } catch {
+      /* storage blocked: the choice lasts for this session */
+    }
+    set({ editorMode });
+  },
   runError: null,
   running: false,
   pos: 0,

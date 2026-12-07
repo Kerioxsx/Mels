@@ -1,11 +1,15 @@
 // The code area: two tabs like Jeroo's own editor, "Main method" and
 // "Jeroo methods". Both edit one program, kept in the native .jsc layout.
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef } from "react";
+import { Blocks, Code2 } from "lucide-react";
 import JerooEditor, { type LineMap } from "./JerooEditor";
 import { join, locate, split, type Sections } from "./sections";
 import { useStore } from "../state/store";
 
 export type CodeTab = "main" | "methods";
+
+// Blockly is only loaded when someone switches to blocks.
+const BlockEditor = lazy(() => import("../blocks/BlockEditor"));
 
 const TABS: { id: CodeTab; label: string; hint: string }[] = [
   { id: "main", label: "Main method", hint: "Create the Jeroos and tell them what to do." },
@@ -21,6 +25,8 @@ export default function CodePane({ playLine }: { playLine: number | null }) {
   const playing = useStore((s) => s.playing);
   const tab = useStore((s) => s.codeTab);
   const setTab = useStore((s) => s.setCodeTab);
+  const mode = useStore((s) => s.editorMode);
+  const setMode = useStore((s) => s.setEditorMode);
 
   const parts = useMemo(() => split(source), [source]);
   const latest = useRef(parts);
@@ -74,9 +80,31 @@ export default function CodePane({ playLine }: { playLine: number | null }) {
     document.getElementById(`code-tab-${next}`)?.focus();
   };
 
+  const switcher = (
+    <div className="mode-switch" role="group" aria-label="Edit as">
+      <button type="button" aria-pressed={mode === "code"} className={mode === "code" ? "mode-on" : ""} onClick={() => setMode("code")}>
+        <Code2 size={14} aria-hidden /> Code
+      </button>
+      <button type="button" aria-pressed={mode === "blocks"} className={mode === "blocks" ? "mode-on" : ""} onClick={() => setMode("blocks")}>
+        <Blocks size={14} aria-hidden /> Blocks
+      </button>
+    </div>
+  );
+
+  if (mode === "blocks")
+    return (
+      <div className="code-pane">
+        <div className="code-tabs">{switcher}</div>
+        <Suspense fallback={<p className="code-hint">Loading blocks…</p>}>
+          <BlockEditor playLine={playLine} />
+        </Suspense>
+      </div>
+    );
+
   return (
     <div className="code-pane">
-      <div className="code-tabs" role="tablist" aria-label="Program parts" onKeyDown={onKey}>
+      <div className="code-tabs">
+        <div className="code-tablist" role="tablist" aria-label="Program parts" onKeyDown={onKey}>
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -93,6 +121,8 @@ export default function CodePane({ playLine }: { playLine: number | null }) {
             {errPart === t.id && tab !== t.id && <span className="code-tab-dot" aria-label="has a problem" />}
           </button>
         ))}
+        </div>
+        {switcher}
       </div>
       {TABS.map((t) => (
         <div

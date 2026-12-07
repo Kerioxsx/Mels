@@ -1527,3 +1527,68 @@ button:disabled {
   align-self: flex-start;
   white-space: nowrap;
 }
+.mode-switch {
+  display: inline-flex;
+  margin-left: auto;
+  align-self: center;
+  margin-bottom: 4px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+}
+.mode-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.mode-switch button.mode-on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent-a) 18%, transparent);
+}
+.mode-switch button:focus-visible {
+  outline: 2px solid var(--accent-a);
+  outline-offset: 1px;
+}
+.block-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.block-host {
+  flex: 1;
+  min-height: 320px;
+  position: relative;
+}
+.block-note {
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+.block-note-bad {
+  color: var(--bad);
+}
+/* Blocks need more room than typed code. */
+@media (min-width: 1181px) {
+  .app[data-editor="blocks"] .workspace {
+    grid-template-columns: minmax(420px, 1.35fr) minmax(360px, 1.1fr) 240px;
+  }
+}
+/* The base styles make every <svg> display:block, which would show the
+   scrollbars and flyout Blockly hides with display="none". */
+.block-host svg[display="none"],
+.blocklyWidgetDiv svg[display="none"],
+.blocklyDropDownDiv svg[display="none"] {
+  display: none;
+}
+.code-tablist {
+  display: flex;
+  gap: 0.25rem;
+}

@@ -30,6 +30,9 @@ pub struct ParseReply {
     pub odd_indent_lines: Vec<u32>,
     pub uses_while: bool,
     pub uses_if: bool,
+    /// The syntax tree, for the block editor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ast: Option<Program>,
 }
 
 /// Count statement lines the way a student counts them: every statement,
@@ -97,6 +100,7 @@ pub fn parse_jsc(source: &str) -> ParseReply {
             odd_indent_lines: p.odd_indent_lines.clone(),
             uses_while: all_bodies(&p).any(|b| uses(b, true)),
             uses_if: all_bodies(&p).any(|b| uses(b, false)),
+            ast: Some(p.clone()),
         },
         Err(e) => ParseReply {
             ok: false,
@@ -108,6 +112,7 @@ pub fn parse_jsc(source: &str) -> ParseReply {
             odd_indent_lines: vec![],
             uses_while: false,
             uses_if: false,
+            ast: None,
         },
     }
 }

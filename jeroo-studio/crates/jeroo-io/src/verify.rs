@@ -736,6 +736,66 @@ pub fn read_all_pictures(p: &mut Project, cc: &dyn CrossCheck) -> Vec<String> {
             }
         }
     }
+    notes.extend(share_pdfs(p, cc));
+    notes
+}
+
+/// One PDF often covers several maps (`KONG1.jev` … `KONG6.jev` beside
+/// `DKMaps.pdf`); maps whose names do not match the PDF land in assignments
+/// of their own, with no pictures and so no goal. Give each such assignment
+/// the PDF whose pictures show its map, with that PDF's rules.
+pub fn share_pdfs(p: &mut Project, cc: &dyn CrossCheck) -> Vec<String> {
+    let mut notes = Vec::new();
+    // Assignments with a PDF that pictures maps they do not have.
+    let sources: Vec<Assignment> = p
+        .assignments
+        .iter()
+        .filter(|a| {
+            a.pdf.is_some()
+                && a.figures.iter().any(|f| {
+                    f.map
+                        .as_ref()
+                        .is_none_or(|m| !a.maps.iter().any(|x| &x.name == m))
+                })
+        })
+        .cloned()
+        .collect();
+    let mut done: Vec<String> = Vec::new();
+    for src in &sources {
+        let pdf = src.pdf.as_ref().expect("filtered on pdf");
+        let fp = crate::project::fingerprint(&pdf.data);
+        if done.contains(&fp) {
+            continue; // the same PDF in two assignments
+        }
+        done.push(fp);
+        for b in p
+            .assignments
+            .iter_mut()
+            .filter(|b| b.pdf.is_none() && !b.maps.is_empty())
+        {
+            let mut trial = b.clone();
+            trial.pdf = Some(pdf.clone());
+            if crate::figures::read_pictures(&mut trial, cc, false).is_err() {
+                continue;
+            }
+            let shown = trial.figures.iter().any(|f| {
+                f.map
+                    .as_ref()
+                    .is_some_and(|m| trial.maps.iter().any(|x| &x.name == m))
+            });
+            if !shown {
+                continue;
+            }
+            trial.rules = src.rules.clone();
+            trial.rules_from = src.rules_from.clone();
+            trial.rules_note = src.rules_note.clone();
+            notes.push(format!(
+                "{}: uses {} ({}), which shows its map",
+                trial.name, pdf.name, src.name
+            ));
+            *b = trial;
+        }
+    }
     notes
 }
 

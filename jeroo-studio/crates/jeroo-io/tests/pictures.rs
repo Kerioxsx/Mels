@@ -333,3 +333,65 @@ fn course_labs_are_solved_from_their_pictures() {
             .any(|c| c.id.starts_with("goal:") && matches!(c.status, Status::Pass)));
     }
 }
+
+/// One PDF, maps whose names do not match it: each map's assignment borrows
+/// the PDF whose pictures show it, and gets a goal from them.
+#[test]
+fn a_pdf_is_shared_with_the_maps_it_pictures() {
+    let p = root().join("corpus/Jeroo_Assignments.zip");
+    let Ok(zip) = std::fs::read(&p) else {
+        eprintln!("skipped: {} not present", p.display());
+        return;
+    };
+    let entries = jeroo_io::zipio::read_zip(&zip).unwrap();
+    let get = |n: &str| {
+        entries
+            .iter()
+            .find(|e| e.path.ends_with(n))
+            .unwrap()
+            .data
+            .clone()
+    };
+    let files = vec![
+        InFile {
+            name: "DKMaps1.pdf".into(),
+            data: get("05d.Real_Maze_1.pdf"),
+        },
+        InFile {
+            name: "KONG1.jev".into(),
+            data: get("Real_Maze/RealMaze.jev"),
+        },
+        InFile {
+            name: "KONG2.jev".into(),
+            data: get("Real_Maze/RealMaze2.jev"),
+        },
+    ];
+    let engine = test_engine();
+    let mut project = import(Project::default(), files).project;
+    let notes = read_all_pictures(&mut project, &engine);
+    if project
+        .assignments
+        .iter()
+        .any(|a| a.figures_note.as_deref().unwrap_or("").contains("install"))
+    {
+        eprintln!("skipped: picture support not installed: {notes:?}");
+        return;
+    }
+    let names: Vec<&str> = project
+        .assignments
+        .iter()
+        .map(|a| a.name.as_str())
+        .collect();
+    for a in project.assignments.iter().filter(|a| !a.maps.is_empty()) {
+        assert!(
+            a.pdf.is_some(),
+            "{} got no PDF: {names:?} {notes:?}",
+            a.name
+        );
+        assert!(!a.goals.is_empty(), "{} got no goal: {notes:?}", a.name);
+    }
+    assert!(
+        notes.iter().any(|n| n.contains("uses DKMaps1.pdf")),
+        "{notes:?}"
+    );
+}

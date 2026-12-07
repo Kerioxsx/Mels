@@ -86,6 +86,15 @@ async function audit(page, label) {
     await audit(page, `${scheme}: Settings with Auto-solve`);
     await page.keyboard.press("Escape");
     await page.getByRole("dialog").first().waitFor({ state: "detached" }).catch(() => {});
+    // Classroom: both sides (teacher with the publish form).
+    await page.locator(".titlebar button", { hasText: "Classroom" }).click();
+    const cl = page.getByRole("dialog", { name: "Classroom" });
+    await cl.waitFor();
+    await audit(page, `${scheme}: Classroom (teacher)`);
+    await cl.getByRole("tab", { name: "Student" }).click();
+    await audit(page, `${scheme}: Classroom (student)`);
+    await page.keyboard.press("Escape");
+    await cl.waitFor({ state: "detached" }).catch(() => {});
     // Analyze after a full run: done, warn and fail states in the stepper.
     await page.getByRole("button", { name: /^Analyze$/ }).click();
     const an = page.getByRole("dialog", { name: "Analyze assignments" });

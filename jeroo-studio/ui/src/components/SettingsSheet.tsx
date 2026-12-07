@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FilePlus2, KeyRound, Settings, Trash2, Wand2, X } from "lucide-react";
+import { Download, FilePlus2, KeyRound, Loader2, RefreshCw, Settings, Trash2, Wand2, X } from "lucide-react";
+import { useUpdates } from "../state/updates";
+import { inDesktopShell } from "../lib/tauri";
 import { sortedAssignments, useStore } from "../state/store";
 import { filesToInFiles } from "../lib/files";
 import { useAssist } from "../state/assist";
@@ -65,6 +67,8 @@ export default function SettingsSheet() {
             <option value="off">Off</option>
           </select>
         </section>
+
+        <UpdatesSection />
 
         <section className="settings-group" aria-labelledby="set-assist">
           <h3 id="set-assist" className="settings-h">Model assist (optional)</h3>
@@ -210,6 +214,59 @@ function AutoSolve() {
       <button type="button" className="chip" onClick={() => lock(false)}>
         Hide auto-solve again
       </button>
+    </section>
+  );
+}
+
+/** Updates: check GitHub for a newer signed build, install, restart. */
+function UpdatesSection() {
+  const u = useUpdates();
+  const desktop = inDesktopShell();
+  const pct = u.total ? Math.min(100, Math.round((u.got / u.total) * 100)) : null;
+  return (
+    <section className="settings-group" aria-labelledby="set-updates">
+      <h3 id="set-updates" className="settings-h">
+        Updates
+      </h3>
+      {!desktop ? (
+        <p className="text-sm text-[var(--text-dim)]">Updates are installed from inside the desktop app.</p>
+      ) : (
+        <>
+          <p className="text-sm text-[var(--text-dim)]">
+            {u.current ? `You have version ${u.current}. ` : ""}New versions come from the project's GitHub releases and are checked
+            against the app's signature before they install. Your projects are not touched.
+          </p>
+          <div className="settings-row" aria-live="polite">
+            {u.phase === "available" && u.found ? (
+              <>
+                <span className="text-sm font-semibold">Version {u.found.version} is available.</span>
+                <button type="button" className="chip solve-use" onClick={() => void u.install()}>
+                  <Download size={15} aria-hidden /> Update and restart
+                </button>
+              </>
+            ) : u.phase === "downloading" || u.phase === "installing" ? (
+              <span className="text-sm">
+                <Loader2 size={14} className="spin inline" aria-hidden />{" "}
+                {u.phase === "installing" ? "Installing; the app restarts by itself." : `Downloading${pct != null ? ` ${pct}%` : ""}…`}
+              </span>
+            ) : (
+              <>
+                <button type="button" className="chip" onClick={() => void u.check()} disabled={u.phase === "checking"}>
+                  {u.phase === "checking" ? <Loader2 size={15} className="spin" aria-hidden /> : <RefreshCw size={15} aria-hidden />} Check for
+                  updates
+                </button>
+                {u.phase === "none" && <span className="text-sm">You have the latest version.</span>}
+              </>
+            )}
+          </div>
+          {u.found?.notes && u.phase === "available" && <p className="text-xs whitespace-pre-wrap text-[var(--text-dim)]">{u.found.notes}</p>}
+          {u.error && (
+            <p className="settings-error" role="alert">
+              Could not check for updates: {u.error}
+            </p>
+          )}
+        </>
+      )}
     </section>
   );
 }

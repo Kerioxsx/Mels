@@ -38,6 +38,9 @@ pub struct ClassInfo {
     /// Student side: when this student last submitted.
     #[serde(default)]
     pub submitted: Option<String>,
+    /// Teacher side: this project published it (never set in the file).
+    #[serde(default)]
+    pub mine: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -164,6 +167,7 @@ pub fn publish(a: &Assignment, meta: &PublishMeta) -> Result<OutFile, String> {
         notes: meta.notes.trim().to_string(),
         published: now(),
         submitted: None,
+        mine: false,
     };
     let pack = Pack {
         format: PACK_FORMAT.into(),
@@ -214,6 +218,7 @@ pub fn add_pack(project: &mut Project, mut a: Assignment, notes: &mut Vec<String
         a.name = old.name.clone();
         if let (Some(c), Some(o)) = (a.classroom.as_mut(), old.classroom.as_ref()) {
             c.submitted = o.submitted.clone();
+            c.mine = o.mine;
         }
         project.assignments[i] = a;
         notes.push(format!("{}: updated from {}", info.title, info.teacher));
@@ -275,7 +280,7 @@ pub fn submit(a: &Assignment, student: &str) -> Result<OutFile, String> {
     })
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GradeRow {
     pub file: String,
     pub student: String,

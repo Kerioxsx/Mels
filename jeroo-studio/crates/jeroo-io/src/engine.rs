@@ -265,7 +265,7 @@ mod tests {
         let r = e
             .call("engine.ping", json!({}), DEFAULT_TIMEOUT)
             .expect("ping");
-        assert_eq!(r["version"], "0.1.0");
+        assert_eq!(r["version"], env!("CARGO_PKG_VERSION"));
         // Kill the engine behind its back; the next call restarts it once.
         e.stop();
         let r = e

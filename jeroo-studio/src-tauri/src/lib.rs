@@ -6,6 +6,9 @@ use jeroo_io::engine::{resolve_engine, Engine};
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        // In-app updates: signed builds from the GitHub releases (latest.json).
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         // Started lazily on the first call; killed when the app state drops.
         .manage(Engine::new(resolve_engine()))
         .invoke_handler(tauri::generate_handler![

@@ -1,0 +1,2 @@
+ab5416450a8ab3a0d9b80f68760902e8b429d3ab358b693ebcfc9330a8ae1a9d  JerooStudio_0.1.0_x64-setup.exe
+6ff3b799e3b33378fbaa85d3a912c62af892b15843cead49f68865082f68f9f9  JerooStudio_0.1.0_x64_en-US.msi

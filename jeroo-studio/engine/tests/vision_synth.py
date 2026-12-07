@@ -114,3 +114,23 @@ def lab_pdf(pairs: list[tuple[np.ndarray, np.ndarray]], jpeg: int | None = 90) -
         page.insert_image(pymupdf.Rect(43, 73, 302, 332), stream=_pix(start, jpeg))
         page.insert_image(pymupdf.Rect(313, 73, 572, 332), stream=_pix(end, jpeg))
     return doc.tobytes()
+
+
+def stacked_pdf(start: np.ndarray, end: np.ndarray, captions: tuple[str, str] | None = ("Starting Screen - Example (No Points)", "Ending Screen - Example (No Points)"), jpeg: int | None = 90) -> bytes:
+    """Start above end in one column, like the midterm challenge sheet, with
+    a text box to the right. `captions=None` leaves the pictures unlabelled."""
+    try:
+        import pymupdf
+    except ImportError:
+        import fitz as pymupdf
+    doc = pymupdf.open()
+    page = doc.new_page(width=612, height=792)
+    page.insert_text((40, 40), "Description: create two Jeroos in the locations shown below.")
+    if captions:
+        page.insert_text((45, 70), captions[0])
+        page.insert_text((45, 412), captions[1])
+    page.insert_image(pymupdf.Rect(40, 78, 360, 398), stream=_pix(start, jpeg))
+    page.insert_image(pymupdf.Rect(40, 420, 360, 740), stream=_pix(end, jpeg))
+    page.insert_text((380, 100), "Files Needed: KONG1.jev - KONG8.jev")
+    page.insert_text((380, 130), "Grading: first island 70, first two islands 75")
+    return doc.tobytes()

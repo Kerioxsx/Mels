@@ -333,3 +333,182 @@ fn course_labs_are_solved_from_their_pictures() {
             .any(|c| c.id.starts_with("goal:") && matches!(c.status, Status::Pass)));
     }
 }
+
+/// One PDF, maps whose names do not match it: each map's assignment borrows
+/// the PDF whose pictures show it, and gets a goal from them.
+#[test]
+fn a_pdf_is_shared_with_the_maps_it_pictures() {
+    let p = root().join("corpus/Jeroo_Assignments.zip");
+    let Ok(zip) = std::fs::read(&p) else {
+        eprintln!("skipped: {} not present", p.display());
+        return;
+    };
+    let entries = jeroo_io::zipio::read_zip(&zip).unwrap();
+    let get = |n: &str| {
+        entries
+            .iter()
+            .find(|e| e.path.ends_with(n))
+            .unwrap()
+            .data
+            .clone()
+    };
+    let files = vec![
+        InFile {
+            name: "DKMaps1.pdf".into(),
+            data: get("05d.Real_Maze_1.pdf"),
+        },
+        InFile {
+            name: "KONG1.jev".into(),
+            data: get("Real_Maze/RealMaze.jev"),
+        },
+        InFile {
+            name: "KONG2.jev".into(),
+            data: get("Real_Maze/RealMaze2.jev"),
+        },
+    ];
+    let engine = test_engine();
+    let mut project = import(Project::default(), files).project;
+    let notes = read_all_pictures(&mut project, &engine);
+    if project
+        .assignments
+        .iter()
+        .any(|a| a.figures_note.as_deref().unwrap_or("").contains("install"))
+    {
+        eprintln!("skipped: picture support not installed: {notes:?}");
+        return;
+    }
+    let names: Vec<&str> = project
+        .assignments
+        .iter()
+        .map(|a| a.name.as_str())
+        .collect();
+    for a in project.assignments.iter().filter(|a| !a.maps.is_empty()) {
+        assert!(
+            a.pdf.is_some(),
+            "{} got no PDF: {names:?} {notes:?}",
+            a.name
+        );
+        assert!(!a.goals.is_empty(), "{} got no goal: {notes:?}", a.name);
+    }
+    assert!(
+        notes.iter().any(|n| n.contains("uses DKMaps1.pdf")),
+        "{notes:?}"
+    );
+}
+
+/// The midterm-challenge sheet: one example island, start above end, and
+/// "KONG1.jev - KONG8.jev" for one program. KONG1 is the example; KONG2 has
+/// another maze with the same Jeroo cells; KONG3 has water where DK starts.
+/// File name and text of each map.
+type Maps = Vec<(String, String)>;
+
+fn midterm_lab() -> Option<(Vec<u8>, Maps)> {
+    let script = r#"
+import sys, base64, json
+sys.path.insert(0, sys.argv[1])
+import vision_synth as S
+def maze(walls):
+    g = [["." for _ in range(24)] for _ in range(24)]
+    for r in range(1, 23, 2):
+        gap = walls[(r // 2) % len(walls)]
+        for c in range(24):
+            if c != gap:
+                g[r][c] = "W"
+    g[0][1] = "N"
+    g[23][23] = "F"
+    return g
+def rows(g): return ["".join(r) for r in g]
+k1 = maze([23, 0, 12])
+k2 = maze([5, 18, 2, 21])
+k3 = maze([23, 0, 12]); k3[23][22] = "W"
+start = [(0, 0, "EAST"), (23, 22, "WEST")]
+end_g = [r[:] for r in k1]; end_g[0][1] = "."; end_g[23][23] = "."
+end = [(23, 20, "EAST"), (23, 21, "WEST")]
+pdf = S.stacked_pdf(S.render(rows(k1), start), S.render(rows(end_g), end))
+print(json.dumps({"pdf": base64.b64encode(pdf).decode(),
+                  "maps": [["KONG1.jev", S.jev(rows(k1))], ["KONG2.jev", S.jev(rows(k2))], ["KONG3.jev", S.jev(rows(k3))]]}))
+"#;
+    let out = Command::new(python())
+        .args(["-c", script, root().join("engine/tests").to_str().unwrap()])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        eprintln!("skipped: {}", String::from_utf8_lossy(&out.stderr));
+        return None;
+    }
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
+    use base64::Engine;
+    let pdf = base64::engine::general_purpose::STANDARD
+        .decode(v["pdf"].as_str()?)
+        .ok()?;
+    let maps = v["maps"]
+        .as_array()?
+        .iter()
+        .map(|m| {
+            (
+                m[0].as_str().unwrap().to_string(),
+                m[1].as_str().unwrap().to_string(),
+            )
+        })
+        .collect();
+    Some((pdf, maps))
+}
+
+#[test]
+fn one_example_sheet_gives_goals_for_a_set_of_maps() {
+    let Some((pdf, maps)) = midterm_lab() else {
+        return;
+    };
+    let mut files = vec![InFile {
+        name: "DKMaps1.pdf".into(),
+        data: pdf,
+    }];
+    files.extend(maps.into_iter().map(|(n, t)| InFile {
+        name: n,
+        data: t.into_bytes(),
+    }));
+    let engine = test_engine();
+    let out = import(Project::default(), files);
+    let mut project = out.project;
+    let notes = read_all_pictures(&mut project, &engine);
+    if project
+        .assignments
+        .iter()
+        .any(|a| a.figures_note.as_deref().unwrap_or("").contains("install"))
+    {
+        eprintln!("skipped: picture support not installed: {notes:?}");
+        return;
+    }
+    let names: Vec<&str> = project
+        .assignments
+        .iter()
+        .map(|a| a.name.as_str())
+        .collect();
+    assert_eq!(names, ["DKMaps1", "KONG"], "{:?}", out.notes);
+    let kong = &project.assignments[1];
+    assert_eq!(kong.maps.len(), 3);
+    assert!(kong.pdf.is_some(), "KONG did not get the sheet: {notes:?}");
+    let goals: Vec<(&str, &str)> = kong
+        .goals
+        .iter()
+        .map(|g| (g.map.as_str(), g.source.as_str()))
+        .collect();
+    assert_eq!(
+        goals,
+        [("KONG1.jev", "pictures"), ("KONG2.jev", "example")],
+        "{notes:?}"
+    );
+    for g in &kong.goals {
+        let start: Vec<(i32, i32)> = g.start.iter().map(|s| (s.row, s.col)).collect();
+        let end: Vec<(i32, i32)> = g.end.iter().map(|s| (s.row, s.col)).collect();
+        assert_eq!(start, [(0, 0), (23, 22)], "{}", g.map);
+        assert_eq!(end, [(23, 20), (23, 21)], "{}", g.map);
+        assert!(
+            g.nets.is_empty() && !g.flowers.contains(&[23, 23]),
+            "{}: {:?} {:?}",
+            g.map,
+            g.nets,
+            g.flowers
+        );
+    }
+}

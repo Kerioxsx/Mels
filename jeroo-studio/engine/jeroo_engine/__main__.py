@@ -75,6 +75,8 @@ def pdf_rules(params: dict) -> dict:
     pages = _pages(params)
     out = extract([p.text for p in pages])
     out["pages"] = [{"page": p.page, "source": p.source, "confidence": p.confidence, "notes": p.notes} for p in pages]
+    # The words alone, so the app can see which map files the sheet names.
+    out["text"] = "\n".join(p.text for p in pages)[:20000]
     return out
 
 

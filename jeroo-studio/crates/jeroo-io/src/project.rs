@@ -87,6 +87,9 @@ pub struct Assignment {
     /// or set by the user (`source: "user"`, kept when pictures change).
     #[serde(default)]
     pub goals: Vec<jeroo_core::goal::MapGoal>,
+    /// Set when the assignment came from a teacher's assignment file (M15).
+    #[serde(default)]
+    pub classroom: Option<crate::classroom::ClassInfo>,
 }
 
 impl Assignment {
@@ -105,6 +108,7 @@ impl Assignment {
             figures_from: None,
             figures_note: None,
             goals: vec![],
+            classroom: None,
         }
     }
 
@@ -222,10 +226,31 @@ fn find_assignment(p: &Project, file: &str) -> Option<String> {
             return Some(n.to_string());
         }
     }
-    keys.iter()
+    if let Some(n) = keys
+        .iter()
         .filter(|(k, _)| !k.is_empty() && full.starts_with(k.as_str()))
         .max_by_key(|(k, _)| k.len())
-        .map(|(_, n)| n.to_string())
+    {
+        return Some(n.1.to_string());
+    }
+    // KONG2.jev beside a map-only KONG1: one set of maps for one program.
+    p.assignments
+        .iter()
+        .find(|a| {
+            a.pdf.is_none() && !a.maps.is_empty() && var != full && variant_key(&a.name) == var
+        })
+        .map(|a| a.name.clone())
+}
+
+/// `KONG1` -> `KONG`: the name without its map number.
+fn group_name(name: &str) -> String {
+    let t = name.trim_end_matches(|c: char| c.is_ascii_digit());
+    let t = t.trim_end_matches(['_', '-', ' ']);
+    if t.is_empty() {
+        name.to_string()
+    } else {
+        t.to_string()
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -272,6 +297,14 @@ pub fn import(mut project: Project, files: Vec<InFile>) -> Imported {
                 }
                 Err(e) => notes.push(format!("{}: not a readable zip ({e})", base_name(&f.name))),
             },
+            crate::classroom::PACK_EXT => match crate::classroom::open_pack(&f.data) {
+                Ok(a) => crate::classroom::add_pack(&mut project, a, &mut notes),
+                Err(e) => notes.push(format!("{}: {e}", base_name(&f.name))),
+            },
+            crate::classroom::SUBMISSION_EXT => notes.push(format!(
+                "{}: a student's submission; open it in Classroom, Grade",
+                base_name(&f.name)
+            )),
             _ => loose.push((f.name, f.data, None)),
         }
     }
@@ -317,7 +350,26 @@ pub(crate) fn add_loose(
                     notes.push(format!("{file}: skipped, not a valid map ({e})"));
                     continue;
                 }
-                let name = find_assignment(project, &file).unwrap_or_else(|| name_from_stem(&file));
+                let mut name =
+                    find_assignment(project, &file).unwrap_or_else(|| name_from_stem(&file));
+                // A second numbered map joins a map-only assignment: name it
+                // after the set (KONG1 + KONG2 -> KONG).
+                if let Some(a) = project.assignments.iter_mut().find(|a| a.name == name) {
+                    let group = group_name(&a.name);
+                    if a.pdf.is_none()
+                        && a.code.is_none()
+                        && group != a.name
+                        && key(&group) == variant_key(stem(&file))
+                        && key(&a.name) != key(stem(&file))
+                    {
+                        notes.push(format!(
+                            "{group}: {} and {file} grouped, one program for all its maps",
+                            a.name
+                        ));
+                        a.name = group.clone();
+                        name = group;
+                    }
+                }
                 let a = project.get_or_add(&name);
                 match a.maps.iter().position(|m| m.name == file) {
                     Some(i) if a.maps[i].data == entry.data => {}
@@ -348,7 +400,7 @@ pub(crate) fn add_loose(
                 a.code = Some(entry);
             }
             _ => notes.push(format!(
-                "{file}: skipped (not a PDF, .jev, .jsc, zip or project)"
+                "{file}: skipped (not a PDF, .jev, .jsc, zip, project or assignment file)"
             )),
         }
     }
@@ -356,7 +408,7 @@ pub(crate) fn add_loose(
 
 // ---------------------------------------------------------------------------
 
-mod b64 {
+pub(crate) mod b64 {
     use super::*;
     use serde::{Deserializer, Serializer};
 

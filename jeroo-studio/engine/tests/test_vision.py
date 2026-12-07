@@ -197,3 +197,17 @@ def test_vision_rpc():
     assert len(r["figures"][0]["confidence"]) == 24
     bad = handle_line(json.dumps({**req, "params": {**req["params"], "maps": [1]}}), METHODS)
     assert bad["error"]["code"] == -32602
+
+
+@pytest.mark.parametrize("captions", [("Starting Screen - Example (No Points)", "Ending Screen - Example (No Points)"), None])
+def test_start_above_end(captions):
+    """Midterm-sheet layout: the ending picture is below the starting one,
+    captioned "Starting Screen" / "Ending Screen", or not captioned at all."""
+    rows = S.random_map(31)
+    end_j = [(r + 1, c, d) for r, c, d in FOUR]
+    pdf = S.stacked_pdf(S.render(rows, FOUR), S.render(rows, end_j), captions)
+    out = read_figures(pdf, {"KONG1.jev": S.jev(rows)}, images=False)
+    start, finish = out["figures"]
+    assert (start["role"], finish["role"]) == ("start", "end")
+    assert start["map"] == finish["map"] == "KONG1.jev"
+    assert start["align"]["score"] < 0.3 and finish["align"]["score"] < 0.3

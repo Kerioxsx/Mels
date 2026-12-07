@@ -71,7 +71,7 @@ def find_figures(data: bytes) -> list[Fig]:
         for b in page.get_text("dict")["blocks"]:
             for ln in b.get("lines", []):
                 t = "".join(s["text"] for s in ln["spans"]).replace("​", "").strip()
-                if "island" in t.lower() and len(t) < 60:
+                if len(t) < 60 and any(w in t.lower() for w in CAPTION_WORDS):
                     caps.append((ln["bbox"], t))
         rows: list[list] = []
         for y0, x0, info in imgs:
@@ -85,10 +85,54 @@ def find_figures(data: bytes) -> list[Fig]:
                 bbox = tuple(info["bbox"])
                 cap = _caption(caps, bbox)
                 low = cap.lower()
-                role = "start" if "start" in low else "end" if ("end" in low or "final" in low) else ("start" if k == 0 and len(row) == 2 else "end" if k == 1 else "unknown")
+                role = _role(low) or ("start" if k == 0 and len(row) == 2 else "end" if k == 1 else "unknown")
                 figs.append(Fig(page.number + 1, idx, info["xref"], bbox, role, cap, _rgb(pymupdf, doc, info["xref"])))
                 idx += 1
+        _stacked_pairs([f for f in figs if f.page == page.number + 1])
     return figs
+
+
+# Caption lines worth reading near a picture ("Starting Screen", "Island 2",
+# "Ending position", ...).
+CAPTION_WORDS = ("island", "screen", "start", "begin", "before", "end", "final", "finish", "after", "goal")
+
+
+def _role(caption: str) -> str | None:
+    """Start or end from a caption, if it says."""
+    if any(w in caption for w in ("start", "begin", "before", "initial")):
+        return "start"
+    if any(w in caption for w in ("end", "final", "finish", "after", "goal")):
+        return "end"
+    return None
+
+
+def _overlap_x(a, b) -> float:
+    return min(a[2], b[2]) - max(a[0], b[0])
+
+
+def _stacked_pairs(page_figs: list) -> None:
+    """Two uncaptioned pictures one above the other: the upper one is the
+    start, the lower one the end."""
+    unknown = [f for f in page_figs if f.role == "unknown"]
+    for top in unknown:
+        if top.role != "unknown":
+            continue
+        below = [f for f in unknown if f is not top and f.role == "unknown" and f.bbox[1] > top.bbox[3] - 5
+                 and _overlap_x(top.bbox, f.bbox) > 0.5 * (top.bbox[2] - top.bbox[0])]
+        if below:
+            low = min(below, key=lambda f: f.bbox[1])
+            top.role, low.role = "start", "end"
+
+
+def _end_for(s, figs: list, lats: dict):
+    """The ending picture of a start: beside it on the right, else just below."""
+    same = [f for f in figs if f.page == s.page and f.role == "end" and (f.index, f.page) in lats]
+    right = [f for f in same if abs(f.bbox[1] - s.bbox[1]) < 20 and f.bbox[0] > s.bbox[0]]
+    if right:
+        return min(right, key=lambda f: f.bbox[0])
+    w = s.bbox[2] - s.bbox[0]
+    below = [f for f in same if f.bbox[1] > s.bbox[3] - 5 and _overlap_x(s.bbox, f.bbox) > 0.5 * w]
+    return min(below, key=lambda f: f.bbox[1]) if below else None
 
 
 def _caption(caps, bbox) -> str:
@@ -238,7 +282,7 @@ def read_figures(data: bytes, maps: dict[str, str], examples: list[dict] | None 
             al = T.align(fs, lab)
             if best is None or al.score < best[1].score:
                 best = (name, al, lab, rows)
-        end = next((f for f in figs if f.page == s.page and f.role == "end" and abs(f.bbox[1] - s.bbox[1]) < 20 and f.bbox[0] > s.bbox[0]), None)
+        end = _end_for(s, figs, lats)
         plan.append((s, end, best))
         if best:
             used_maps[best[0]] = min(used_maps.get(best[0], 9), best[1].score)

@@ -48,12 +48,15 @@ export async function droppedFiles(dt: DataTransfer): Promise<File[]> {
   return out;
 }
 
-export type SaveKind = "zip" | "jsc" | "jev" | "jstudio";
+export type SaveKind = "zip" | "jsc" | "jev" | "jstudio" | "jassign" | "jsubmit" | "csv";
 const FILTERS: Record<SaveKind, { name: string; extensions: string[] }> = {
   zip: { name: "Assignments zip", extensions: ["zip"] },
   jsc: { name: "Jeroo code", extensions: ["jsc"] },
   jev: { name: "Jeroo island", extensions: ["jev"] },
   jstudio: { name: "Jeroo Studio project", extensions: ["jstudio"] },
+  jassign: { name: "Jeroo assignment", extensions: ["jassign"] },
+  jsubmit: { name: "Jeroo submission", extensions: ["jsubmit"] },
+  csv: { name: "Spreadsheet (CSV)", extensions: ["csv"] },
 };
 
 /** Save bytes: a native save dialog in the app, a download in a browser.
@@ -83,7 +86,7 @@ export async function pickPaths(folder: boolean): Promise<string[]> {
   const r = await open({
     multiple: !folder,
     directory: folder,
-    filters: folder ? undefined : [{ name: "Assignments", extensions: ["pdf", "jev", "jsc", "zip", "jstudio"] }],
+    filters: folder ? undefined : [{ name: "Assignments", extensions: ["pdf", "jev", "jsc", "zip", "jstudio", "jassign"] }],
   });
   if (!r) return [];
   return Array.isArray(r) ? r : [r];

@@ -10,6 +10,7 @@ import PicturesSheet from "../components/PicturesSheet";
 import AnalyzeSheet from "../components/AnalyzeSheet";
 import ReviewSheet from "../components/ReviewSheet";
 import SettingsSheet from "../components/SettingsSheet";
+import ClassroomSheet from "../components/ClassroomSheet";
 import AssistSheet from "../components/AssistSheet";
 import { useAssist } from "../state/assist";
 import Toasts from "../components/Toasts";
@@ -94,6 +95,7 @@ export default function App() {
       <AnalyzeSheet />
       <ReviewSheet />
       <SettingsSheet />
+      <ClassroomSheet />
       <AssistSheet />
       <Toasts />
       <div id="announcer" className="sr-only" aria-live="polite" role="status">

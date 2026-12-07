@@ -83,6 +83,9 @@ type State = {
   replaceActive: (a: Assignment) => void;
   settingsOpen: boolean;
   setSettingsOpen: (v: boolean) => void;
+  /** Classroom sheet (M15): student and teacher sides. */
+  classroomOpen: boolean;
+  setClassroomOpen: (v: boolean) => void;
   /** Auto-solve is hidden until the Settings button is tapped 5 times. */
   solverUnlocked: boolean;
   setSolverUnlocked: (v: boolean) => void;
@@ -323,6 +326,8 @@ export const useStore = create<State>((set, get) => ({
   },
   settingsOpen: false,
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  classroomOpen: false,
+  setClassroomOpen: (classroomOpen) => set({ classroomOpen }),
   solverUnlocked: loadUnlocked(),
   setSolverUnlocked: (v) => {
     try {

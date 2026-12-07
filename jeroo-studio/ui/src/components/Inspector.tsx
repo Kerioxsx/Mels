@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CircleCheck, CircleX, Flower2, Hourglass, TriangleAlert } from "lucide-react";
+import { ArrowLeftRight, CircleCheck, CircleX, Flower2, GraduationCap, Hourglass, TriangleAlert } from "lucide-react";
 import { activeAssignment, useStore } from "../state/store";
 import { CRASH_TEXT, WARN_TEXT, type Outcome } from "../lib/api";
 import { describe } from "../sim/model";
@@ -26,6 +26,7 @@ export default function Inspector() {
 
   return (
     <aside className="glass inspector" aria-label="Run details">
+      {assignment?.classroom && !assignment.classroom.mine && <ClassBanner />}
       {t ? <OutcomeBanner outcome={t.outcome} names={names} atEnd={pos >= t.length} where={where} /> : <Idle error={runError ? (runError.line ? `${where(runError.line, true)}: ${runError.message}` : runError.message) : null} />}
       {t?.note && <p className="note">{t.note}</p>}
       {t && pos >= t.length && <SwapCard />}
@@ -196,5 +197,25 @@ function SwapCard() {
         Swap them and run again
       </button>
     </section>
+  );
+}
+
+/** A teacher's assignment: who it is from, when it is due, and Submit. */
+function ClassBanner() {
+  const c = useStore((s) => activeAssignment(s)?.classroom);
+  const openClass = useStore((s) => s.setClassroomOpen);
+  if (!c) return null;
+  return (
+    <div className="class-banner" role="note" aria-label="Classroom assignment">
+      <GraduationCap size={16} aria-hidden />
+      <span className="min-w-0 flex-1 text-sm">
+        <span className="font-semibold">{c.title}</span> from {c.teacher}
+        {c.due ? `, due ${c.due}` : ""}
+        {c.submitted ? ` · submitted ${c.submitted}` : ""}
+      </span>
+      <button type="button" className="chip" onClick={() => openClass(true)}>
+        {c.submitted ? "Submit again" : "Submit"}
+      </button>
+    </div>
   );
 }

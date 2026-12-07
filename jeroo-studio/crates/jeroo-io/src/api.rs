@@ -39,6 +39,10 @@ pub const COMMANDS: &[&str] = &[
     "assist_preview",
     "assist_run",
     "assist_accept",
+    "classroom_publish",
+    "classroom_submit",
+    "classroom_grade",
+    "classroom_csv",
 ];
 
 pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, String> {
@@ -142,6 +146,38 @@ pub fn call(cmd: &str, args: &Value, cc: &dyn CrossCheck) -> Result<Value, Strin
             let goal: bool = arg::<Option<bool>>(args, "goal")?.unwrap_or(false);
             assist::accept(&mut a, &s, &ids, goal);
             Ok(json!({ "assignment": a }))
+        }
+        "classroom_publish" => {
+            let a: Assignment = arg(args, "assignment")?;
+            let meta: crate::classroom::PublishMeta = arg(args, "meta")?;
+            let file = crate::classroom::publish(&a, &meta)?;
+            // The teacher's copy keeps the id, so submissions match it.
+            let mut a = a;
+            a.classroom = crate::classroom::open_pack(&file.data)?.classroom;
+            if let Some(c) = a.classroom.as_mut() {
+                c.mine = true;
+            }
+            Ok(json!({ "file": file, "assignment": a }))
+        }
+        "classroom_submit" => {
+            let mut a: Assignment = arg(args, "assignment")?;
+            let student: String = arg(args, "student")?;
+            let file = crate::classroom::submit(&a, &student)?;
+            if let Some(c) = a.classroom.as_mut() {
+                let sub: crate::classroom::Submission =
+                    serde_json::from_slice(&file.data).map_err(|e| e.to_string())?;
+                c.submitted = Some(sub.submitted);
+            }
+            Ok(json!({ "file": file, "assignment": a }))
+        }
+        "classroom_grade" => {
+            let project: Project = arg(args, "project")?;
+            let files: Vec<InFile> = arg(args, "files")?;
+            Ok(json!({ "rows": crate::classroom::grade(&project, &files, cc) }))
+        }
+        "classroom_csv" => {
+            let rows: Vec<crate::classroom::GradeRow> = arg(args, "rows")?;
+            Ok(json!({ "csv": crate::classroom::grades_csv(&rows) }))
         }
         "save_project" => {
             Ok(json!({ "data": b64(&save_project(&arg::<Project>(args, "project")?)?) }))

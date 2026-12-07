@@ -134,6 +134,20 @@ export type Assignment = {
   figures_from?: string | null;
   figures_note?: string | null;
   goals?: MapGoal[];
+  /** Set when it came from a teacher's assignment file (M15). */
+  classroom?: ClassInfo | null;
+};
+/** A classroom assignment: who it is from, when it is due. */
+export type ClassInfo = {
+  id: string;
+  title: string;
+  teacher: string;
+  due?: string | null;
+  notes: string;
+  published: string;
+  submitted?: string | null;
+  /** The teacher's own copy (this project published it). */
+  mine?: boolean;
 };
 /** What the lab asks for on one map (M7). Cells are [row, col]. */
 export type MapGoal = {
@@ -253,3 +267,25 @@ export const assistAccept = (assignment: Assignment, suggestions: Suggestions, r
 export const saveProjectFile = (project: Project) => projectCall<{ data: string }>("save_project", { project });
 /** Desktop only: read dropped or picked paths (files and folders). */
 export const importPaths = (project: Project | null, paths: string[]) => invoke<Imported>("import_paths", { project, paths });
+
+// Classroom (M15): assignment files out, submissions in, checked here.
+export type PublishMeta = { title: string; teacher: string; due?: string | null; notes: string; starter_code: boolean };
+export type OutFile = { name: string; data: string };
+export type GradeRow = {
+  file: string;
+  student: string;
+  title: string;
+  submitted: string;
+  status: "pass" | "fail" | "no_assignment" | "unreadable";
+  problems: string[];
+  checks_passed: number;
+  checks_total: number;
+  main_lines: number | null;
+  code: string;
+};
+export const classroomPublish = (assignment: Assignment, meta: PublishMeta) =>
+  projectCall<{ file: OutFile; assignment: Assignment }>("classroom_publish", { assignment, meta });
+export const classroomSubmit = (assignment: Assignment, student: string) =>
+  projectCall<{ file: OutFile; assignment: Assignment }>("classroom_submit", { assignment, student });
+export const classroomGrade = (project: Project, files: InFile[]) => projectCall<{ rows: GradeRow[] }>("classroom_grade", { project, files });
+export const classroomCsv = (rows: GradeRow[]) => projectCall<{ csv: string }>("classroom_csv", { rows });

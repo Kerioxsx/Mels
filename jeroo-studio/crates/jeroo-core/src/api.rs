@@ -169,13 +169,19 @@ fn ctor_lines(body: &[Stmt], out: &mut Vec<(u32, i64, i64)>) {
         match s {
             Stmt::Create { ctor, line, .. } => {
                 use crate::ast::CtorForm::*;
-                if matches!(ctor.form, RowCol | RowColDir | RowColFlowers | RowColDirFlowers)
-                    && ctor.row != ctor.col
+                if matches!(
+                    ctor.form,
+                    RowCol | RowColDir | RowColFlowers | RowColDirFlowers
+                ) && ctor.row != ctor.col
                 {
                     out.push((*line, ctor.row, ctor.col));
                 }
             }
-            Stmt::If { branches, else_body, .. } => {
+            Stmt::If {
+                branches,
+                else_body,
+                ..
+            } => {
                 for b in branches {
                     ctor_lines(&b.body, out);
                 }
@@ -189,8 +195,11 @@ fn ctor_lines(body: &[Stmt], out: &mut Vec<(u32, i64, i64)>) {
     }
 }
 
+/// Line, text before, text after.
+type Change = (u32, String, String);
+
 /// Swap the first two arguments of each `Jeroo(r, c` on the given lines.
-fn swap_text(source: &str, ctors: &[(u32, i64, i64)]) -> Option<(String, Vec<(u32, String, String)>)> {
+fn swap_text(source: &str, ctors: &[(u32, i64, i64)]) -> Option<(String, Vec<Change>)> {
     let mut lines: Vec<String> = source.split('\n').map(String::from).collect();
     let mut changes = Vec::new();
     for &(line, r, c) in ctors {
@@ -216,7 +225,12 @@ fn swap_text(source: &str, ctors: &[(u32, i64, i64)]) -> Option<(String, Vec<(u3
 }
 
 /// The swapped-coordinates hint for a failed run, if swapping fixes it.
-pub fn swap_hint(source: &str, prog: &Program, island: &crate::island::Island, result: &RunResult) -> Option<SwapHint> {
+pub fn swap_hint(
+    source: &str,
+    prog: &Program,
+    island: &crate::island::Island,
+    result: &RunResult,
+) -> Option<SwapHint> {
     if result.ok() {
         return None;
     }
@@ -256,7 +270,11 @@ pub fn run_sim(source: &str, map: &str) -> Result<SimReply, String> {
         }
     }
     let swap_hint = swap_hint(source, &prog, &island, &result);
-    Ok(SimReply { result, trace_note, swap_hint })
+    Ok(SimReply {
+        result,
+        trace_note,
+        swap_hint,
+    })
 }
 
 /// One simulation as `{"compile_error": …}`, `{"map_error": …}` or
@@ -333,7 +351,11 @@ mod tests {
         // Jeroo(0, 10), starts in water.
         let mut map = String::new();
         for r in 0..24 {
-            map += &(if r == 10 { ".".repeat(24) } else { "W".repeat(24) });
+            map += &(if r == 10 {
+                ".".repeat(24)
+            } else {
+                "W".repeat(24)
+            });
             map += "\n";
         }
         let src = "@@\nleft = Jeroo(0, 10, EAST, 13)  \nleft.hop(3)\n";
@@ -341,7 +363,14 @@ mod tests {
         assert!(!r.result.ok());
         let h = r.swap_hint.expect("hint");
         assert!(h.fixed.contains("left = Jeroo(10, 0, EAST, 13)  "));
-        assert_eq!(h.changes, vec![(2, "Jeroo(0, 10, EAST, 13)".into(), "Jeroo(10, 0, EAST, 13)".into())]);
+        assert_eq!(
+            h.changes,
+            vec![(
+                2,
+                "Jeroo(0, 10, EAST, 13)".into(),
+                "Jeroo(10, 0, EAST, 13)".into()
+            )]
+        );
         // A correct program gets no hint.
         let ok = "@@\nleft = Jeroo(10, 0, EAST, 13)\nleft.hop(3)\n";
         assert!(run_sim(ok, &map).unwrap().swap_hint.is_none());

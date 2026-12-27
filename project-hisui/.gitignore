@@ -1,0 +1,25 @@
+# Never commit game data, keys, saves, or anything derived from game files.
+builds/
+assets/working/
+assets/generated/
+assets/source-references/
+dumps/
+dump/
+romfs/
+exefs/
+screenshots/
+saves/
+save/
+*.keys
+*.nsp
+*.xci
+*.nsz
+*.xcz
+*.gfpak
+*.bntx
+*.png
+*.dds
+*.jpg
+*.log
+__pycache__/
+*.tmp

@@ -42,7 +42,8 @@ the menu does not show that it works in Arceus.**
 ### F2. The same builder reads Z-A's archive format
 `hd_pack.py` reads `arc/data.trpfs` through `trinity.py`. `fs.c` describes that as Pokémon Z-A's layout,
 while `prompt_glyphs.py`, which handles Arceus icons, reads `GFLXPACK` (`.gfpak`) files. So it is unlikely to
-extract anything from Arceus. **PLAUSIBLE**; a listing of your `romfs/` settles it.
+extract anything from Arceus. pkNX's Arceus file map also uses `bin/`, not `arc/` (see
+[formats](asset-and-data-formats.md)). **VERIFIED (source)**; still unrun.
 
 ### F3. Ambient occlusion, indirect light and water reflections are unproven in Arceus
 All three hang off detecting one deferred lighting shader. The hard-coded hash and the comments are Z-A's
